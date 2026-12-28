@@ -2,6 +2,7 @@ package com.email.writer.service;
 
 import com.email.writer.dto.EmailRequest;
 import com.email.writer.exception.ReplyGenerationException;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -195,23 +196,21 @@ public class EmailGeneratorService {
         return Map.of("replies", replies, "summary", summary);
     }
 
+    /** The text of Gemini's answer. Only a finished answer counts. */
     private String extractResponseContent(String raw) {
-        if (raw == null || raw.isBlank()) return "";
+        JsonNode candidate;
         try {
-            JsonNode root = mapper.readTree(raw);
-            if (root.has("candidates")) {
-                JsonNode parts = root.path("candidates").get(0)
-                        .path("content").path("parts");
-                if (parts.isArray() && parts.size() > 0) {
-                    JsonNode textNode = parts.get(0).path("text");
-                    if (!textNode.isMissingNode()) return textNode.asString().trim();
-                }
-            }
-            return root.has("output") ? root.path("output").asString().trim() : raw;
-        } catch (Exception ex) {
-            log.warn("Unable to parse Gemini JSON response, using raw string");
-            return raw;
+            candidate = mapper.readTree(raw == null ? "" : raw).path("candidates").path(0);
+        } catch (JacksonException ex) {
+            throw new ReplyGenerationException(ex);
         }
+        // Anything but STOP means the answer was cut off or blocked.
+        String finishReason = candidate.path("finishReason").asString("");
+        if (!"STOP".equals(finishReason)) {
+            log.warn("Gemini did not finish its answer, finishReason='{}'", finishReason);
+            throw new ReplyGenerationException();
+        }
+        return candidate.path("content").path("parts").path(0).path("text").asString("").trim();
     }
 
     private String resolveLanguage(String language) {

@@ -155,6 +155,18 @@ class ApiFixesTest {
     }
 
     @Test
+    void cutOffAnswerIsAFailure() throws Exception {
+        // Looks complete, but Gemini says it ran out of room in the middle of the last reply.
+        gemini.expect(ExpectedCount.manyTimes(), anything()).andRespond(withSuccess(
+                geminiSays("SUMMARY: s\nREPLY 1: one\nREPLY 2: two\nREPLY 3: thr\nReply: thr", "MAX_TOKENS"),
+                MediaType.APPLICATION_JSON));
+
+        for (String address : List.of("generate", "regenerate", "generate-single")) {
+            expectGenerationFailure(address);
+        }
+    }
+
+    @Test
     void threeRepliesAreReturnedAsWritten() throws Exception {
         gemini.expect(anything()).andRespond(withSuccess(
                 geminiSays("SUMMARY: s\n\nREPLY 1: one\n\nREPLY 2: two\n\nREPLY 3: three"),
@@ -231,8 +243,13 @@ class ApiFixesTest {
     }
 
     private String geminiSays(String text) throws Exception {
-        return json(Map.of("candidates",
-                List.of(Map.of("content", Map.of("parts", List.of(Map.of("text", text)))))));
+        return geminiSays(text, "STOP");
+    }
+
+    private String geminiSays(String text, String finishReason) throws Exception {
+        return json(Map.of("candidates", List.of(Map.of(
+                "content", Map.of("parts", List.of(Map.of("text", text))),
+                "finishReason", finishReason))));
     }
 
     private String json(Object value) throws Exception {

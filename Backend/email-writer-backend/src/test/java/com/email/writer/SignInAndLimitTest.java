@@ -111,7 +111,7 @@ class SignInAndLimitTest {
         MockRestServiceServer gemini = MockRestServiceServer.createServer(restTemplate);
         gemini.expect(ExpectedCount.manyTimes(), anything()).andRespond(withSuccess(
                 mapper.writeValueAsString(Map.of("candidates", java.util.List.of(Map.of("content", Map.of("parts",
-                        java.util.List.of(Map.of("text", "REPLY 1: a\nREPLY 2: b\nREPLY 3: c"))))))),
+                        java.util.List.of(Map.of("text", "REPLY 1: a\nREPLY 2: b\nREPLY 3: c"))), "finishReason", "STOP")))),
                 MediaType.APPLICATION_JSON));
 
         for (int i = 0; i < 3; i++) {

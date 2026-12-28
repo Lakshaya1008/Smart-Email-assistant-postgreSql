@@ -55,7 +55,7 @@ class InputAndErrorTest {
         MockRestServiceServer gemini = MockRestServiceServer.createServer(restTemplate);
         gemini.expect(ExpectedCount.manyTimes(), anything()).andRespond(withSuccess(
                 mapper.writeValueAsString(Map.of("candidates", List.of(Map.of("content", Map.of("parts",
-                        List.of(Map.of("text", "REPLY 1: a\nREPLY 2: b\nREPLY 3: c"))))))),
+                        List.of(Map.of("text", "REPLY 1: a\nREPLY 2: b\nREPLY 3: c"))), "finishReason", "STOP")))),
                 MediaType.APPLICATION_JSON));
 
         for (String address : List.of("generate", "regenerate", "generate-single")) {
