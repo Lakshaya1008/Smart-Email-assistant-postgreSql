@@ -3,7 +3,7 @@ version: '3.9'
 # Smart Email Assistant — Local Development
 #
 # Usage:
-#   1. Copy .env.local.example to .env.local and fill in GEMINI_API_KEY
+#   1. Set GEMINI_API_KEY in your shell or in a .env file next to this one
 #   2. docker-compose up
 #   3. Backend: http://localhost:8080
 #      Frontend: run separately with cd Frontend/email-writer-frontend && npm start
@@ -15,7 +15,7 @@ services:
 
   # ── PostgreSQL database ────────────────────────────────────────────────
   postgres:
-    image: postgres:19-alpine
+    image: postgres:18-alpine
     container_name: smartemail-db
     environment:
       POSTGRES_DB:       emailwriter
@@ -34,8 +34,7 @@ services:
   # ── Spring Boot backend ────────────────────────────────────────────────
   backend:
     build:
-      context: .
-      dockerfile: Backend/email-writer-backend/Dockerfile
+      context: Backend/email-writer-backend
     container_name: smartemail-backend
     environment:
       # Database — points to the postgres service above
@@ -48,7 +47,7 @@ services:
 
       # Gemini API — set GEMINI_API_KEY in your environment or .env file
       GEMINI_API_URL:      https://generativelanguage.googleapis.com
-      GEMINI_API_ENDPOINT: /v1beta/models/gemini-2.0-flash:generateContent
+      GEMINI_API_ENDPOINT: /v1beta/models/gemini-3.8-flash:generateContent
       GEMINI_API_KEY:      ${GEMINI_API_KEY}
 
       # App config
@@ -65,4 +64,4 @@ services:
 
 volumes:
   postgres_data:
-    name: smartemail-postgres19-data
+    name: smartemail-postgres18-data

@@ -28,6 +28,10 @@ import java.util.*;
 @Slf4j
 public class EmailGeneratorService {
 
+    // Gemini 3 has retired temperature, topP and topK. Its thinking also uses up
+    // output tokens, so a small cap would cut the replies off.
+    private static final Map<String, Object> GENERATION_CONFIG = Map.of("maxOutputTokens", 8192);
+
     private final RestTemplate restTemplate;
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -53,12 +57,7 @@ public class EmailGeneratorService {
 
         Map<String, Object> requestBody = Map.of(
                 "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
-                "generationConfig", Map.of(
-                        "temperature",     regenerate ? 0.9 : 0.75,
-                        "maxOutputTokens", 2048,
-                        "topP",            0.95,
-                        "topK",            40
-                )
+                "generationConfig", GENERATION_CONFIG
         );
 
         String raw = callGemini(requestBody);
@@ -72,12 +71,7 @@ public class EmailGeneratorService {
 
         Map<String, Object> requestBody = Map.of(
                 "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
-                "generationConfig", Map.of(
-                        "temperature",     0.7,
-                        "maxOutputTokens", 1024,
-                        "topP",            0.8,
-                        "topK",            40
-                )
+                "generationConfig", GENERATION_CONFIG
         );
 
         String raw = callGemini(requestBody);

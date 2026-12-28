@@ -34,15 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Whole-application tests on a real PostgreSQL database. Only Gemini is faked.
  */
-@SpringBootTest(properties = {
-        "spring.datasource.url=${TEST_DB_URL:jdbc:postgresql://localhost:5432/emailwriter_test}",
-        "spring.datasource.username=${TEST_DB_USERNAME:emailwriter}",
-        "spring.datasource.password=${TEST_DB_PASSWORD:emailwriter}",
-        "gemini.api.url=http://gemini.test",
-        "gemini.api.endpoint=/generate",
-        "gemini.api.key=test-key",
-        "jwt.secret=test-only-jwt-secret-that-is-long-enough-for-hs512-signing-0123456789"
-})
+@SpringBootTest
 @AutoConfigureMockMvc
 class ApiFixesTest {
 
@@ -174,6 +166,21 @@ class ApiFixesTest {
                 .andExpect(jsonPath("$.replies[0]").value("one"))
                 .andExpect(jsonPath("$.replies[1]").value("two"))
                 .andExpect(jsonPath("$.replies[2]").value("three"));
+    }
+
+    @Test
+    void geminiRequestLeavesRoomForThinkingAndDropsRetiredSettings() throws Exception {
+        gemini.expect(ExpectedCount.manyTimes(), anything())
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.generationConfig.maxOutputTokens").value(8192))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.generationConfig.temperature").doesNotExist())
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.generationConfig.topP").doesNotExist())
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.generationConfig.topK").doesNotExist())
+                .andRespond(withSuccess(
+                        geminiSays("SUMMARY: s\nREPLY 1: a\nREPLY 2: b\nREPLY 3: c\nReply: single"), MediaType.APPLICATION_JSON));
+
+        mvc.perform(generate("generate")).andExpect(status().isOk());
+        mvc.perform(generate("regenerate")).andExpect(status().isOk());
+        mvc.perform(generate("generate-single")).andExpect(status().isOk());
     }
 
     /* ── Helpers ─────────────────────────────────────────────────────── */

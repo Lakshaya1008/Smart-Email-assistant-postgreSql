@@ -26,16 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "spring.datasource.url=${TEST_DB_URL:jdbc:postgresql://localhost:5432/emailwriter_test}",
-        "spring.datasource.username=${TEST_DB_USERNAME:emailwriter}",
-        "spring.datasource.password=${TEST_DB_PASSWORD:emailwriter}",
-        "gemini.api.url=http://gemini.test",
-        "gemini.api.endpoint=/generate",
-        "gemini.api.key=test-key",
-        "jwt.secret=test-only-jwt-secret-that-is-long-enough-for-hs512-signing-0123456789",
-        "app.limits.gemini-per-day=1000000"
-})
+@SpringBootTest(properties = "app.limits.gemini-per-day=1000000")
 @AutoConfigureMockMvc
 class InputAndErrorTest {
 

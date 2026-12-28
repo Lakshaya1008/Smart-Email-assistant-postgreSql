@@ -14,15 +14,7 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = {
-        "spring.datasource.url=${TEST_DB_URL:jdbc:postgresql://localhost:5432/emailwriter_test}",
-        "spring.datasource.username=${TEST_DB_USERNAME:emailwriter}",
-        "spring.datasource.password=${TEST_DB_PASSWORD:emailwriter}",
-        "gemini.api.url=http://gemini.test",
-        "gemini.api.endpoint=/generate",
-        "gemini.api.key=test-key",
-        "jwt.secret=test-only-jwt-secret-that-is-long-enough-for-hs512-signing-0123456789"
-})
+@SpringBootTest
 @DisplayName("RateLimiterService on a real database")
 class RateLimiterServiceTest {
 
