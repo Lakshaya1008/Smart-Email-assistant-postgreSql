@@ -181,11 +181,9 @@ export const copyToClipboard = async (text) => {
     textArea.focus();
     textArea.select();
     try {
-      document.execCommand('copy');
+      // Callers show their error message when this throws.
+      if (!document.execCommand('copy')) throw new Error('Copy failed');
       return true;
-    } catch (err) {
-      console.error('Failed to copy text: ', err);
-      return false;
     } finally {
       document.body.removeChild(textArea);
     }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { EMAIL_TONES, LANGUAGE_OPTIONS } from '../../utils/constants';
 import { rateLimiter } from '../../utils/rateLimiter';
 import LoadingSpinner from '../Common/LoadingSpinner';
@@ -13,6 +13,15 @@ const EmailForm = ({ onGenerate, loading }) => {
   });
   const [errors, setErrors] = useState({});
   const [rateLimitStatus, setRateLimitStatus] = useState(null);
+
+  // Lift the block once its wait is over, so the button does not stay disabled.
+  useEffect(() => {
+    if (!rateLimitStatus || rateLimitStatus.canProceed) return undefined;
+    const { reasons, timeUntilReset } = rateLimitStatus;
+    const seconds = reasons.dailyLimitReached ? timeUntilReset.daily * 3600 : timeUntilReset.minute;
+    const timer = setTimeout(() => setRateLimitStatus(null), Math.ceil(seconds) * 1000);
+    return () => clearTimeout(timer);
+  }, [rateLimitStatus]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;

@@ -175,4 +175,34 @@ class SavedReplyServiceTest {
 
         verify(repo, never()).save(any());
     }
+
+    // ── export ────────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("export — keeps the whole text")
+    void export_keepsWholeText() {
+        String longReply = "word ".repeat(100) + "END";
+        String longSummary = "note ".repeat(50) + "LAST";
+        testReply.setReplyText(longReply);
+        testReply.setSummary(longSummary);
+        when(repo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(List.of(testReply));
+
+        assertThat(service.exportUserRepliesToCsv(1L)).contains(longReply).contains(longSummary);
+    }
+
+    @Test
+    @DisplayName("export — text that a spreadsheet would run as a formula is made plain text")
+    void export_defusesFormulas() {
+        testReply.setEmailSubject("=HYPERLINK(\"http://example.com\")");
+        testReply.setSummary("+1");
+        testReply.setReplyText("@SUM(A1)");
+        testReply.setTone("-2");
+        when(repo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(List.of(testReply));
+
+        assertThat(service.exportUserRepliesToCsv(1L))
+                .contains("\"'=HYPERLINK(\"\"http://example.com\"\")\"")
+                .contains(",'+1,")
+                .contains(",'@SUM(A1)")
+                .contains(",'-2,");
+    }
 }

@@ -197,7 +197,7 @@ public class SavedReplyService {
         List<SavedReply> replies = repo.findByUserIdOrderByCreatedAtDesc(userId);
 
         StringBuilder csv = new StringBuilder();
-        csv.append("ID,Subject,Tone,Language,Created,Is_Favorite,Summary,Reply_Preview\n");
+        csv.append("ID,Subject,Tone,Language,Created,Is_Favorite,Summary,Reply\n");
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -208,8 +208,8 @@ public class SavedReplyService {
             csv.append(escapeCsv(reply.getLanguage())).append(",");
             csv.append(reply.getCreatedAt().format(formatter)).append(",");
             csv.append(Boolean.TRUE.equals(reply.getIsFavorite())).append(",");
-            csv.append(escapeCsv(truncateText(reply.getSummary(), 100))).append(",");
-            csv.append(escapeCsv(truncateText(reply.getReplyText(), 200))).append("\n");
+            csv.append(escapeCsv(reply.getSummary())).append(",");
+            csv.append(escapeCsv(reply.getReplyText())).append("\n");
         }
 
         log.info("Exported {} replies to CSV for user {}", replies.size(), userId);
@@ -217,15 +217,12 @@ public class SavedReplyService {
     }
 
     private String escapeCsv(String field) {
-        if (field == null) return "";
-        if (field.contains(",") || field.contains("\"") || field.contains("\n")) {
+        if (field == null || field.isEmpty()) return "";
+        // Spreadsheets run a cell starting with these as a formula. A leading quote mark stops that.
+        if ("=+-@\t\r".indexOf(field.charAt(0)) >= 0) field = "'" + field;
+        if (field.contains(",") || field.contains("\"") || field.contains("\n") || field.contains("\r")) {
             return "\"" + field.replace("\"", "\"\"") + "\"";
         }
         return field;
-    }
-
-    private String truncateText(String text, int maxLength) {
-        if (text == null) return "";
-        return text.length() <= maxLength ? text : text.substring(0, maxLength) + "...";
     }
 }
