@@ -64,6 +64,8 @@ public class SavedReplyController {
                     "content", filtered, "total", filtered.size(), "filtered", true));
         }
 
+        page = Math.max(page, 0);
+        size = Math.min(Math.max(size, 1), 100);
         Page<SavedReply> p = savedReplyService.getUserReplies(user.getId(), page, size);
         return ResponseEntity.ok(Map.of(
                 "content",       p.getContent(),
