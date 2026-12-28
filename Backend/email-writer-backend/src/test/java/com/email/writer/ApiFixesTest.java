@@ -61,6 +61,10 @@ class ApiFixesTest {
         gemini = MockRestServiceServer.createServer(restTemplate);
         String name = "u" + UUID.randomUUID().toString().substring(0, 12);
         String body = mvc.perform(post("/api/v1/auth/register")
+                        .with(r -> {
+                            r.setRemoteAddr(name); // one address per account, so the sign-up limit stays out of the way
+                            return r;
+                        })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("username", name,
                                 "email", name + "@example.com",

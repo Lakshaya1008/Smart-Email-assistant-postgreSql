@@ -86,9 +86,8 @@ public class GlobalExceptionHandler {
             // Determine correct status
             HttpStatus status = HttpStatus.BAD_REQUEST;
             if (msg.contains("not found")) status = HttpStatus.NOT_FOUND;
-            if (msg.contains("Access denied") || msg.contains("not authenticated")) {
-                status = HttpStatus.UNAUTHORIZED;
-            }
+            if (msg.contains("Access denied")) status = HttpStatus.FORBIDDEN; // 401 would sign them out
+            if (msg.contains("not authenticated")) status = HttpStatus.UNAUTHORIZED;
 
             log.warn("Business rule violation [{}]: {}", status, msg);
             return ResponseEntity.status(status).body(Map.of(

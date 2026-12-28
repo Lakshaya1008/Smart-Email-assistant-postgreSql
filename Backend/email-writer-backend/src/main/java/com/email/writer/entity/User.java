@@ -55,6 +55,10 @@ public class User implements UserDetails {
     @Column(name = "is_active")
     private Boolean isActive = true;
 
+    /** Signing out raises this, which ends tokens carrying an older number. */
+    @Column(name = "token_version", columnDefinition = "integer not null default 0")
+    private int tokenVersion;
+
     // UserDetails interface methods
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

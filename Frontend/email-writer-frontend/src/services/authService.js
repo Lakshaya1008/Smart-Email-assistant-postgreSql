@@ -43,6 +43,15 @@ class AuthService {
     }
   }
 
+  // End the sign-in on the server too. Signing out here must work even if this fails.
+  async logout() {
+    try {
+      await apiService.post(API_ENDPOINTS.AUTH.LOGOUT);
+    } catch (error) {
+      console.error('Server sign-out failed:', error.message);
+    }
+  }
+
   // Test authentication
   async testAuth() {
     try {

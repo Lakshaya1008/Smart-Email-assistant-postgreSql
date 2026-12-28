@@ -80,6 +80,16 @@ POST /api/v1/auth/login
 
 ---
 
+### Sign Out (JWT required)
+```http
+POST /api/v1/auth/logout
+```
+Ends every sign-in of this account, on all devices.
+
+Sign-in and sign-up answer `429` after too many tries.
+
+---
+
 ### Auth Test (Public)
 ```http
 GET /api/v1/auth/test

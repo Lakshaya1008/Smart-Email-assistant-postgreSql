@@ -1,73 +1,100 @@
 package com.email.writer.service;
 
-import org.junit.jupiter.api.BeforeEach;
+import com.email.writer.repository.RateLimitHitRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("RateLimiterService unit tests")
+@SpringBootTest(properties = {
+        "spring.datasource.url=${TEST_DB_URL:jdbc:postgresql://localhost:5432/emailwriter_test}",
+        "spring.datasource.username=${TEST_DB_USERNAME:emailwriter}",
+        "spring.datasource.password=${TEST_DB_PASSWORD:emailwriter}",
+        "gemini.api.url=http://gemini.test",
+        "gemini.api.endpoint=/generate",
+        "gemini.api.key=test-key",
+        "jwt.secret=test-only-jwt-secret-that-is-long-enough-for-hs512-signing-0123456789"
+})
+@DisplayName("RateLimiterService on a real database")
 class RateLimiterServiceTest {
 
-    private RateLimiterService rateLimiter;
+    @Autowired private RateLimiterService rateLimiter;
+    @Autowired private RateLimitHitRepository hits;
+    @Autowired private JdbcTemplate jdbc;
 
-    @BeforeEach
-    void setUp() {
-        rateLimiter = new RateLimiterService();
+    private final String user = "user-" + UUID.randomUUID();
+
+    private boolean request(String bucket) {
+        return rateLimiter.tryAcquire(bucket, 8, 200);
     }
 
     @Test
-    @DisplayName("canMakeRequest — first request is always allowed")
-    void canMakeRequest_firstRequest_allowed() {
-        assertThat(rateLimiter.canMakeRequest("user1")).isTrue();
+    @DisplayName("first request is always allowed")
+    void firstRequestIsAllowed() {
+        assertThat(request(user)).isTrue();
     }
 
     @Test
-    @DisplayName("canMakeRequest — different users are tracked independently")
-    void canMakeRequest_differentUsers_independent() {
-        // Exhaust user1's minute limit
+    @DisplayName("different users are tracked independently")
+    void usersAreIndependent() {
+        for (int i = 0; i < 8; i++) request(user);
+
+        assertThat(request(user)).isFalse();
+        assertThat(request(user + "-other")).isTrue();
+    }
+
+    @Test
+    @DisplayName("blocked after 8 requests in one minute")
+    void blockedAfterEightInAMinute() {
         for (int i = 0; i < 8; i++) {
-            rateLimiter.recordRequest("user1");
+            assertThat(request(user)).isTrue();
         }
-
-        // user1 should be rate-limited
-        assertThat(rateLimiter.canMakeRequest("user1")).isFalse();
-        // user2 should still be allowed
-        assertThat(rateLimiter.canMakeRequest("user2")).isTrue();
+        assertThat(request(user)).isFalse();
     }
 
     @Test
-    @DisplayName("canMakeRequest — blocked after 8 requests in one minute")
-    void canMakeRequest_blockedAfter8RequestsPerMinute() {
-        String user = "testuser";
-        for (int i = 0; i < 8; i++) {
-            assertThat(rateLimiter.canMakeRequest(user)).isTrue();
-            rateLimiter.recordRequest(user);
-        }
-        // 9th request should be blocked
-        assertThat(rateLimiter.canMakeRequest(user)).isFalse();
+    @DisplayName("remaining decreases with each request and stops at 0")
+    void remainingCountsDown() {
+        assertThat(rateLimiter.remaining(user, 8)).isEqualTo(8);
+        request(user);
+        assertThat(rateLimiter.remaining(user, 8)).isEqualTo(7);
+        for (int i = 0; i < 10; i++) request(user);
+        assertThat(rateLimiter.remaining(user, 8)).isZero();
     }
 
     @Test
-    @DisplayName("remainingMinute — decreases with each recorded request")
-    void remainingMinute_decreasesWithEachRequest() {
-        String user = "testuser";
-        assertThat(rateLimiter.remainingMinute(user)).isEqualTo(8);
-
-        rateLimiter.recordRequest(user);
-        assertThat(rateLimiter.remainingMinute(user)).isEqualTo(7);
-
-        rateLimiter.recordRequest(user);
-        assertThat(rateLimiter.remainingMinute(user)).isEqualTo(6);
+    @DisplayName("the daily limit holds even when the minute has room")
+    void dailyLimit() {
+        assertThat(rateLimiter.tryAcquire(user, 100, 2)).isTrue();
+        assertThat(rateLimiter.tryAcquire(user, 100, 2)).isTrue();
+        assertThat(rateLimiter.tryAcquire(user, 100, 2)).isFalse();
     }
 
     @Test
-    @DisplayName("remainingMinute — returns 0 when fully rate-limited")
-    void remainingMinute_zeroWhenRateLimited() {
-        String user = "testuser";
-        for (int i = 0; i < 8; i++) {
-            rateLimiter.recordRequest(user);
-        }
-        assertThat(rateLimiter.remainingMinute(user)).isEqualTo(0);
+    @DisplayName("counts are in the database, so a restart keeps them")
+    void survivesRestart() {
+        for (int i = 0; i < 8; i++) request(user);
+
+        RateLimiterService afterRestart = new RateLimiterService(hits, jdbc);
+
+        assertThat(afterRestart.remaining(user, 8)).isZero();
+    }
+
+    @Test
+    @DisplayName("30 requests at once still get only 8")
+    void holdsUnderParallelRequests() {
+        List<CompletableFuture<Boolean>> all = IntStream.range(0, 30)
+                .mapToObj(i -> CompletableFuture.supplyAsync(() -> request(user)))
+                .toList();
+
+        assertThat(all.stream().filter(CompletableFuture::join).count()).isEqualTo(8);
     }
 }

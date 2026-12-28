@@ -61,6 +61,13 @@ public class AuthService {
         }
     }
 
+    /** Makes every token issued so far invalid. */
+    public void logout(Authentication authentication) {
+        User user = getCurrentUser(authentication);
+        user.setTokenVersion(user.getTokenVersion() + 1);
+        userService.save(user);
+    }
+
     /**
      * Helper to get currently authenticated user from Spring Security context
      */
