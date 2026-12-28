@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -43,6 +44,10 @@ import java.util.*;
 @Slf4j
 @Transactional
 public class SavedReplyService {
+
+    // Stand-ins for an empty date filter: PostgreSQL rejects the query on a bare null.
+    private static final LocalDate EARLIEST = LocalDate.of(1970, 1, 1);
+    private static final LocalDate LATEST = LocalDate.of(9999, 1, 1);
 
     private final SavedReplyRepository repo;
 
@@ -78,10 +83,13 @@ public class SavedReplyService {
 
     @Transactional(readOnly = true)
     public List<SavedReply> getUserRepliesFiltered(Long userId, String tone,
-                                                   LocalDateTime fromDate, LocalDateTime toDate) {
+                                                   LocalDate fromDate, LocalDate toDate) {
         log.debug("Filtering replies for user {} tone='{}' from={} to={}",
                 userId, tone, fromDate, toDate);
-        return repo.findByUserIdWithFilters(userId, tone, fromDate, toDate);
+        // Both picked days count in full: from 00:00 of the first to the end of the last.
+        LocalDateTime from = (fromDate != null ? fromDate : EARLIEST).atStartOfDay();
+        LocalDateTime before = (toDate != null ? toDate.plusDays(1) : LATEST).atStartOfDay();
+        return repo.findByUserIdWithFilters(userId, tone != null ? tone : "", from, before);
     }
 
     @Transactional(readOnly = true)

@@ -47,6 +47,18 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * No replies to show. 503 rather than 502, which proxies often replace with their own page.
+     */
+    @ExceptionHandler(ReplyGenerationException.class)
+    public ResponseEntity<?> handleGeneration(ReplyGenerationException ex) {
+        log.warn("Reply generation failed", ex);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                "error", "generation_failed",
+                "message", ex.getMessage()
+        ));
+    }
+
+    /**
      * Known business errors thrown by service/auth layer.
      * These carry user-safe messages (e.g. "Username already exists",
      * "Invalid username or password", "Reply not found with ID: 5").

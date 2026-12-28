@@ -25,7 +25,6 @@ export const API_ENDPOINTS = {
     GENERATE:        '/api/v1/email/generate',
     REGENERATE:      '/api/v1/email/regenerate',
     GENERATE_SINGLE: '/api/v1/email/generate-single',
-    TEST:            '/api/v1/email/test',
     PING:            '/api/v1/email/ping'
   },
   REPLIES: {

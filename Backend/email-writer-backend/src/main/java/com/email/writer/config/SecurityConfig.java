@@ -47,8 +47,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Auth endpoints — public (v1)
                         .requestMatchers("/api/v1/auth/**").permitAll()
-                        // Email test + lightweight ping — public (safe for cron job pings)
-                        .requestMatchers("/api/v1/email/test").permitAll()
+                        // Lightweight ping — public (safe for cron job pings)
                         .requestMatchers("/api/v1/email/ping").permitAll()
                         // Actuator + custom health — public (Render health checks + cron)
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()

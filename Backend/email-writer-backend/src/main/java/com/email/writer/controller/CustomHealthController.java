@@ -30,7 +30,6 @@ import java.util.Map;
  *   HTTP 503 Service Unavailable
  *
  * For cron job pings: use /actuator/health (simpler) or /custom-health (richer).
- * Do NOT use /api/email/test — it makes a real Gemini API call and wastes quota.
  */
 @RestController
 public class CustomHealthController {

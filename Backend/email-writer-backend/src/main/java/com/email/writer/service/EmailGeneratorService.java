@@ -1,6 +1,7 @@
 package com.email.writer.service;
 
 import com.email.writer.dto.EmailRequest;
+import com.email.writer.exception.ReplyGenerationException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -82,21 +83,14 @@ public class EmailGeneratorService {
         String raw = callGemini(requestBody);
         String response = extractResponseContent(raw);
 
-        String summary = "";
-        String reply   = "";
-
-        if (response != null && !response.isBlank()) {
-            String[] parts = response.split("(?i)Reply:");
-            if (parts.length > 0) {
-                summary = parts[0].replaceFirst("(?i)Summary:\\s*", "").trim();
-                if (parts.length > 1) reply = parts[1].trim();
-            }
+        String[] parts = response.split("(?i)Reply:");
+        if (parts.length < 2 || parts[1].isBlank()) {
+            throw new ReplyGenerationException();
         }
-
+        String summary = parts[0].replaceFirst("(?i)Summary:\\s*", "").trim();
         if (summary.isEmpty()) summary = "Summary not available";
-        if (reply.isEmpty())   reply   = response;
 
-        return Map.of("summary", summary, "reply", reply);
+        return Map.of("summary", summary, "reply", parts[1].trim());
     }
 
     /* ── HTTP call ────────────────────────────────────────────────────── */
@@ -117,7 +111,7 @@ public class EmailGeneratorService {
             throw new RuntimeException("Gemini API returned status " + response.getStatusCode());
         } catch (Exception ex) {
             log.error("Gemini API call failed: {}", ex.getMessage());
-            throw new RuntimeException("Failed to generate email replies. Please try again.", ex);
+            throw new ReplyGenerationException(ex);
         }
     }
 
@@ -166,58 +160,45 @@ public class EmailGeneratorService {
     /* ── Response parsing ────────────────────────────────────────────── */
 
     private Map<String, Object> parseMultipleRepliesResponse(String raw) {
-        try {
-            String content = extractResponseContent(raw);
-            String summary = "";
-            List<String> replies = new ArrayList<>();
-            StringBuilder current = new StringBuilder();
-            String mode = "none";
+        String content = extractResponseContent(raw);
+        String summary = "";
+        List<String> replies = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        String mode = "none";
 
-            for (String line : content.split("\n")) {
-                line = line.trim();
-                if (line.toLowerCase().startsWith("summary:")) {
-                    if (current.length() > 0 && mode.startsWith("reply")) {
-                        replies.add(current.toString().trim()); current.setLength(0);
-                    }
-                    summary = line.replaceFirst("(?i)summary:\\s*", "").trim();
-                    mode = "summary";
-                } else if (line.toLowerCase().matches("reply\\s*[123]:.*")) {
-                    if (current.length() > 0 && mode.startsWith("reply")) {
-                        replies.add(current.toString().trim()); current.setLength(0);
-                    }
-                    mode = "reply";
-                    String text = line.replaceFirst("(?i)reply\\s*[123]:\\s*", "").trim();
-                    if (!text.isEmpty()) current.append(text);
-                } else if (!line.isEmpty()) {
-                    if (mode.equals("summary")) {
-                        if (!summary.isEmpty()) summary += " ";
-                        summary += line;
-                    } else if (mode.startsWith("reply")) {
-                        if (current.length() > 0) current.append(" ");
-                        current.append(line);
-                    }
+        for (String line : content.split("\n")) {
+            line = line.trim();
+            if (line.toLowerCase().startsWith("summary:")) {
+                if (current.length() > 0 && mode.startsWith("reply")) {
+                    replies.add(current.toString().trim()); current.setLength(0);
+                }
+                summary = line.replaceFirst("(?i)summary:\\s*", "").trim();
+                mode = "summary";
+            } else if (line.toLowerCase().matches("reply\\s*[123]:.*")) {
+                if (current.length() > 0 && mode.startsWith("reply")) {
+                    replies.add(current.toString().trim()); current.setLength(0);
+                }
+                mode = "reply";
+                String text = line.replaceFirst("(?i)reply\\s*[123]:\\s*", "").trim();
+                if (!text.isEmpty()) current.append(text);
+            } else if (!line.isEmpty()) {
+                if (mode.equals("summary")) {
+                    if (!summary.isEmpty()) summary += " ";
+                    summary += line;
+                } else if (mode.startsWith("reply")) {
+                    if (current.length() > 0) current.append(" ");
+                    current.append(line);
                 }
             }
-
-            if (current.length() > 0 && mode.startsWith("reply")) replies.add(current.toString().trim());
-            while (replies.size() < 3) replies.add("Thank you for your message. I will review and respond shortly.");
-            if (replies.size() > 3)  replies = replies.subList(0, 3);
-            if (summary.isEmpty())   summary = "Generated professional email responses based on the provided content.";
-            summary = summary.trim();
-
-            return Map.of("replies", replies, "summary", summary);
-
-        } catch (Exception ex) {
-            log.error("Failed to parse Gemini response: {}", ex.getMessage());
-            return Map.of(
-                    "summary", "Failed to parse response. Please try again.",
-                    "replies", List.of(
-                            "Thank you for your message. I will review and respond shortly.",
-                            "I appreciate you reaching out. I will consider and respond soon.",
-                            "I've received your email and will follow up soon."
-                    )
-            );
         }
+
+        if (current.length() > 0 && mode.startsWith("reply")) replies.add(current.toString().trim());
+        if (replies.size() < 3) throw new ReplyGenerationException();
+        if (replies.size() > 3)  replies = replies.subList(0, 3);
+        if (summary.isEmpty())   summary = "Generated professional email responses based on the provided content.";
+        summary = summary.trim();
+
+        return Map.of("replies", replies, "summary", summary);
     }
 
     private String extractResponseContent(String raw) {

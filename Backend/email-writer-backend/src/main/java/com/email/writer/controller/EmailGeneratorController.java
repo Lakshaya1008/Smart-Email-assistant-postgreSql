@@ -100,27 +100,10 @@ public class EmailGeneratorController {
 
     /**
      * Lightweight ping — NO Gemini call, safe for cron job keepalive.
-     * Use this URL in cron-job.org / UptimeRobot, not /api/v1/email/test
-     * which would burn Gemini quota on every ping.
+     * Use this URL in cron-job.org / UptimeRobot.
      */
     @GetMapping("/ping")
     public ResponseEntity<?> ping() {
         return ResponseEntity.ok(Map.of("status", "ok", "service", "email-generator"));
-    }
-
-    /** Connectivity test — makes a real Gemini call. Use sparingly. */
-    @GetMapping("/test")
-    public ResponseEntity<?> test() {
-        EmailRequest testReq = new EmailRequest();
-        testReq.setSubject("Test");
-        testReq.setEmailContent("Testing connectivity");
-        testReq.setTone("professional");
-        testReq.setLanguage("en");
-        Map<String, String> response = emailGeneratorService.generateEmailReply(testReq);
-        return ResponseEntity.ok(Map.of(
-                "status",  "ok",
-                "summary", response.getOrDefault("summary", ""),
-                "reply",   response.getOrDefault("reply",   "")
-        ));
     }
 }
