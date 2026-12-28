@@ -73,10 +73,8 @@ function App() {
     );
   }
 
-  const renderCurrentView = () => {
+  const renderOtherView = () => {
     switch (currentView) {
-      case 'generator':
-        return <EmailGenerator onReplyGenerated={refreshStats} />;
       case 'saved':
         return (
             <SavedReplies
@@ -87,7 +85,7 @@ function App() {
       case 'statistics':
         return <Statistics />;
       default:
-        return <EmailGenerator onReplyGenerated={refreshStats} />;
+        return null;
     }
   };
 
@@ -98,7 +96,11 @@ function App() {
             onViewChange={setCurrentView}
             onStatsRefresh={handleStatsRefresh}
         >
-          {renderCurrentView()}
+          {/* Stays mounted, so generated replies survive a visit to another screen. */}
+          <div hidden={currentView !== 'generator'}>
+            <EmailGenerator onReplyGenerated={refreshStats} />
+          </div>
+          {renderOtherView()}
         </Layout>
 
         {notification && <Notification {...notification} />}

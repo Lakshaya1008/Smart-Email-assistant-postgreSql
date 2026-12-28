@@ -1,5 +1,6 @@
 import { apiService } from './api';
 import { API_ENDPOINTS } from '../utils/constants';
+import { viewerTimeZone } from '../utils/helpers';
 
 class ReplyService {
   // Save a reply
@@ -21,11 +22,9 @@ class ReplyService {
   }
 
   // Search replies
-  async searchReplies(query, tone = null) {
+  async searchReplies(query, filters = {}) {
     try {
-      const params = { q: query };
-      if (tone) params.tone = tone;
-      return await apiService.get(API_ENDPOINTS.REPLIES.SEARCH, params);
+      return await apiService.get(API_ENDPOINTS.REPLIES.SEARCH, { q: query, ...filters });
     } catch (error) {
       throw new Error(error.data?.reason || error.message || 'Failed to search replies');
     }
@@ -74,7 +73,8 @@ class ReplyService {
     try {
       const timestamp = new Date().toISOString().split('T')[0];
       const filename = `saved_replies_${timestamp}.${format}`;
-      await apiService.download(API_ENDPOINTS.REPLIES.EXPORT, filename);
+      const zone = encodeURIComponent(viewerTimeZone());
+      await apiService.download(`${API_ENDPOINTS.REPLIES.EXPORT}?zone=${zone}`, filename);
     } catch (error) {
       throw new Error(error.data?.reason || error.message || 'Failed to export replies');
     }

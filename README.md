@@ -55,7 +55,8 @@ cd Backend/email-writer-backend
 # Runs on http://localhost:8081 when SPRING_PROFILES_ACTIVE=dev
 ```
 
-Or run the database and backend with `docker compose up` (port 8080).
+Or run the database and backend with `docker compose up` (port 8080). The website calls 8081 by default,
+so with Docker set `REACT_APP_API_URL=http://localhost:8080` before `npm start`.
 
 ### Frontend Setup  
 

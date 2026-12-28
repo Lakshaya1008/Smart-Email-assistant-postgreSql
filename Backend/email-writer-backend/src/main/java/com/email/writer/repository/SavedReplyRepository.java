@@ -20,31 +20,23 @@ public interface SavedReplyRepository extends JpaRepository<SavedReply, Long> {
 
     List<SavedReply> findByUserIdAndIsFavoriteOrderByCreatedAtDesc(Long userId, Boolean isFavorite);
 
-    @Query("SELECT sr FROM SavedReply sr WHERE sr.user.id = :userId AND " +
-            "(LOWER(sr.emailSubject) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-            "LOWER(sr.replyText) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-            "LOWER(sr.summary) LIKE LOWER(CONCAT('%', :search, '%')))")
-    List<SavedReply> findByUserIdAndSearchTerm(@Param("userId") Long userId,
-                                               @Param("search") String search);
-
-    @Query("SELECT sr FROM SavedReply sr WHERE sr.user.id = :userId AND " +
-            "LOWER(sr.tone) = LOWER(:tone) AND " +
-            "(LOWER(sr.emailSubject) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-            "LOWER(sr.replyText) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-            "LOWER(sr.summary) LIKE LOWER(CONCAT('%', :search, '%')))")
-    List<SavedReply> findByUserIdAndSearchTermAndTone(@Param("userId") Long userId,
-                                                      @Param("search") String search,
-                                                      @Param("tone") String tone);
-
+    /** Newest first. An empty tone or search, or favoritesOnly = false, lets everything through. */
     @Query("SELECT sr FROM SavedReply sr WHERE sr.user.id = :userId " +
             "AND (:tone = '' OR LOWER(sr.tone) = LOWER(:tone)) " +
             "AND sr.createdAt >= :from " +
             "AND sr.createdAt < :before " +
+            "AND (:favoritesOnly = false OR sr.isFavorite = true) " +
+            "AND (:search = '' OR " +
+            "LOWER(sr.emailSubject) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+            "LOWER(sr.replyText) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+            "LOWER(sr.summary) LIKE LOWER(CONCAT('%', :search, '%'))) " +
             "ORDER BY sr.createdAt DESC")
     List<SavedReply> findByUserIdWithFilters(@Param("userId") Long userId,
+                                             @Param("search") String search,
                                              @Param("tone") String tone,
                                              @Param("from") LocalDateTime from,
-                                             @Param("before") LocalDateTime before);
+                                             @Param("before") LocalDateTime before,
+                                             @Param("favoritesOnly") boolean favoritesOnly);
 
     long countByUserId(Long userId);
 

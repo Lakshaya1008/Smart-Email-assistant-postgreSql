@@ -52,7 +52,7 @@ class ApiService {
   // GET request with AbortController timeout
   async get(endpoint, params = {}, options = {}) {
     const controller = new AbortController();
-    const timeout = options.timeout || 40000;
+    const timeout = options.timeout || 75000;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {
@@ -84,7 +84,7 @@ class ApiService {
   // POST request with AbortController timeout
   async post(endpoint, data = {}, options = {}) {
     const controller = new AbortController();
-    const timeout = options.timeout || 40000;
+    const timeout = options.timeout || 75000;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {
@@ -109,7 +109,7 @@ class ApiService {
   // PUT request with AbortController timeout
   async put(endpoint, data = {}, options = {}) {
     const controller = new AbortController();
-    const timeout = options.timeout || 40000;
+    const timeout = options.timeout || 75000;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {
@@ -134,7 +134,7 @@ class ApiService {
   // DELETE request with AbortController timeout
   async delete(endpoint, options = {}) {
     const controller = new AbortController();
-    const timeout = options.timeout || 40000;
+    const timeout = options.timeout || 75000;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {

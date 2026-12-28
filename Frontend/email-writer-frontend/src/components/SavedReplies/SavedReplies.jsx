@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { replyService } from '../../services/replyService';
 import { useNotification } from '../../hooks/useNotification';
-import { debounce } from '../../utils/helpers';
+import { viewerTimeZone } from '../../utils/helpers';
 import SearchBar from './SearchBar';
 import FilterPanel from './FilterPanel';
 import ReplyCard from './ReplyCard';
@@ -29,43 +29,58 @@ const SavedReplies = ({ onReplyUpdated, onViewChange }) => {
     size: 20
   });
 
-  // Keep a ref to filters so the debounced function always reads the latest
-  // tone value without needing to be recreated on every filter change.
+  const [loadError, setLoadError] = useState('');
+
+  // The loader reads the latest filters and search text from these.
   const filtersRef = useRef(filters);
-  useEffect(() => {
-    filtersRef.current = filters;
-  }, [filters]);
+  const queryRef = useRef(searchQuery);
+  const pageRef = useRef(0);
+  const requestRef = useRef(0);
 
   // ── Core data loader ───────────────────────────────────────────────────
-  // Accepts an optional filtersOverride so callers that just computed new
-  // filters (e.g. handleFilterChange) can pass them directly without waiting
-  // for the setFilters() async state update to settle.
-  const loadReplies = useCallback(async (page = 0, filtersOverride = null) => {
-    const activeFilters = filtersOverride !== null ? filtersOverride : filtersRef.current;
+  // Shows the search, the favorites or the full history, whichever the search box
+  // and the filters ask for.
+  const loadReplies = useCallback(async (page = 0) => {
+    const request = ++requestRef.current; // only the newest answer is shown
+    const { tone, fromDate, toDate, showFavoritesOnly } = filtersRef.current;
+    const query = queryRef.current.trim();
+    const dates = {
+      ...(fromDate && { fromDate }),
+      ...(toDate && { toDate }),
+      ...((fromDate || toDate) && { zone: viewerTimeZone() })
+    };
+    pageRef.current = page;
 
     setLoading(true);
     setColdStart(false);
+    setLoadError('');
+    setCurrentView(query ? 'search' : showFavoritesOnly ? 'favorites' : 'all');
 
     const coldStartTimer = setTimeout(() => setColdStart(true), 7000);
 
     try {
-      let response;
-
-      if (activeFilters.showFavoritesOnly) {
-        response = await replyService.getFavoriteReplies();
+      if (query) {
+        const response = await replyService.searchReplies(query, {
+          ...(tone && { tone }),
+          ...dates,
+          ...(showFavoritesOnly && { favorite: true })
+        });
+        if (request !== requestRef.current) return;
+        setReplies(response.results || []);
+        setPagination(prev => ({ ...prev, totalElements: response.total || 0 }));
+      } else if (showFavoritesOnly) {
+        const response = await replyService.getFavoriteReplies();
+        if (request !== requestRef.current) return;
         setReplies(response.favorites || []);
         setPagination(prev => ({ ...prev, totalElements: response.total || 0 }));
-        setCurrentView('favorites');
       } else {
-        const params = {
+        const response = await replyService.getReplyHistory({
           page,
           size: 20,
-          ...(activeFilters.tone && { tone: activeFilters.tone }),
-          ...(activeFilters.fromDate && { fromDate: activeFilters.fromDate }),
-          ...(activeFilters.toDate && { toDate: activeFilters.toDate })
-        };
-
-        response = await replyService.getReplyHistory(params);
+          ...(tone && { tone }),
+          ...dates
+        });
+        if (request !== requestRef.current) return;
         setReplies(response.content || []);
         setPagination({
           currentPage: response.currentPage || 0,
@@ -73,69 +88,47 @@ const SavedReplies = ({ onReplyUpdated, onViewChange }) => {
           totalElements: response.totalElements ?? response.total ?? 0, // filtered lists send `total`
           size: response.size || 20
         });
-        setCurrentView('all');
       }
     } catch (error) {
-      showError(error.message);
+      if (request !== requestRef.current) return;
       setReplies([]);
+      setLoadError(error.message);
     } finally {
       clearTimeout(coldStartTimer);
-      setLoading(false);
-      setColdStart(false);
+      if (request === requestRef.current) {
+        setLoading(false);
+        setColdStart(false);
+      }
     }
-  }, [showError]);
+  }, []);
 
   // ── Initial load + favorites toggle ───────────────────────────────────
-  // Intentionally only watching showFavoritesOnly — tone/date filter changes
-  // are handled synchronously in handleFilterChange with the merged filters
-  // passed directly, avoiding the stale-state race.
+  // Other filter changes load from handleFilterChange.
   useEffect(() => {
     loadReplies(0);
   }, [filters.showFavoritesOnly, loadReplies]);
 
-  // ── Search — created ONCE via useRef, reads filtersRef to avoid stale tone
-  const debouncedSearch = useRef(
-      debounce(async (query) => {
-        if (!query.trim()) return;
-        setLoading(true);
-        try {
-          const response = await replyService.searchReplies(
-              query,
-              filtersRef.current.tone || null
-          );
-          setReplies(response.results || []);
-          setPagination(prev => ({ ...prev, totalElements: response.total || 0 }));
-          setCurrentView('search');
-        } catch (error) {
-          // showError is stable (from useNotification) so safe to capture once
-        } finally {
-          setLoading(false);
-        }
-      }, 500)
-  ).current;
-
+  // ── Search — waits for a pause in typing ──────────────────────────────
   useEffect(() => {
+    queryRef.current = searchQuery;
     if (searchQuery.trim()) {
-      debouncedSearch(searchQuery);
-    } else if (currentView === 'search') {
-      setCurrentView('all');
-      loadReplies(0);
+      const timer = setTimeout(() => loadReplies(0), 500);
+      return () => clearTimeout(timer);
     }
+    if (currentView === 'search') loadReplies(0);
+    return undefined;
   }, [searchQuery]);
 
   // ── Filter changes ─────────────────────────────────────────────────────
-  // Compute merged filters synchronously so we can pass them directly to
-  // loadReplies — no waiting for the async setFilters() to settle.
   const handleFilterChange = (newFilters) => {
     const mergedFilters = { ...filtersRef.current, ...newFilters };
     const favoritesToggled = mergedFilters.showFavoritesOnly !== filtersRef.current.showFavoritesOnly;
+    filtersRef.current = mergedFilters;
     setFilters(mergedFilters);
 
     // Switching favorites on or off is handled by the useEffect above.
-    // All other filter changes (tone, dates, clear) call loadReplies directly
-    // with the already-merged filters so they take effect immediately.
     if (!favoritesToggled) {
-      loadReplies(0, mergedFilters);
+      loadReplies(0);
     }
   };
 
@@ -158,7 +151,9 @@ const SavedReplies = ({ onReplyUpdated, onViewChange }) => {
   const handleDeleteReply = async (replyId) => {
     try {
       await replyService.deleteReply(replyId);
-      setReplies(prev => prev.filter(reply => reply.id !== replyId));
+      // Reload, so the count and the pages stay right.
+      const emptiedPage = replies.length === 1 && pagination.currentPage > 0;
+      loadReplies(emptiedPage ? pagination.currentPage - 1 : pagination.currentPage);
       if (onReplyUpdated) onReplyUpdated();
       showSuccess('Reply deleted successfully');
     } catch (error) {
@@ -249,17 +244,13 @@ const SavedReplies = ({ onReplyUpdated, onViewChange }) => {
               <div className="view-info">
                 <h2 className="view-title">{getViewTitle()}</h2>
                 <span className="view-count">
-                {loading ? '...' : `${pagination.totalElements} ${pagination.totalElements === 1 ? 'reply' : 'replies'}`}
+                {loading ? '...' : !loadError && `${pagination.totalElements} ${pagination.totalElements === 1 ? 'reply' : 'replies'}`}
               </span>
               </div>
 
               {currentView === 'search' && (
                   <button
-                      onClick={() => {
-                        setSearchQuery('');
-                        setCurrentView('all');
-                        loadReplies(0);
-                      }}
+                      onClick={() => setSearchQuery('')}
                       className="btn btn-ghost btn-small"
                   >
                     <i className="fas fa-times"></i>
@@ -277,6 +268,18 @@ const SavedReplies = ({ onReplyUpdated, onViewChange }) => {
                         <span>Waking up the server… This may take a few seconds.</span>
                       </div>
                   )}
+                </div>
+            ) : loadError ? (
+                <div className="replies-empty">
+                  <div className="empty-state" role="alert">
+                    <i className="fas fa-exclamation-triangle empty-icon"></i>
+                    <h3>Could not load replies</h3>
+                    <p>{loadError}</p>
+                    <button className="btn btn-primary" onClick={() => loadReplies(pageRef.current)}>
+                      <i className="fas fa-redo"></i>
+                      Retry
+                    </button>
+                  </div>
                 </div>
             ) : replies.length > 0 ? (
                 <>

@@ -78,7 +78,7 @@ public class EmailGeneratorService {
         String raw = callGemini(requestBody);
         String response = extractResponseContent(raw);
 
-        String[] parts = response.split("(?i)Reply:");
+        String[] parts = response.split("(?i)Reply:", 2);
         if (parts.length < 2 || parts[1].isBlank()) {
             throw new ReplyGenerationException();
         }
@@ -210,7 +210,9 @@ public class EmailGeneratorService {
             log.warn("Gemini did not finish its answer, finishReason='{}'", finishReason);
             throw new ReplyGenerationException();
         }
-        return candidate.path("content").path("parts").path(0).path("text").asString("").trim();
+        String text = candidate.path("content").path("parts").path(0).path("text").asString("");
+        // "**Reply 1:**" and "**Reply 1**:" mean the same as "Reply 1:".
+        return text.replaceAll("(?im)^[ \\t]*\\*\\*[ \\t]*(summary|reply(?:[ \\t]*[123])?)[ \\t]*(?::[ \\t]*\\*\\*|\\*\\*[ \\t]*:)", "$1:").trim();
     }
 
     private String resolveLanguage(String language) {
