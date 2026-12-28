@@ -1,11 +1,11 @@
 package com.email.writer;
 
 import com.email.writer.security.JwtUtil;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.http.MediaType;
@@ -87,7 +87,7 @@ class SignInAndLimitTest {
         String body = login(account.name, "secret123")
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        history(mapper.readTree(body).get("token").asText()).andExpect(status().isOk());
+        history(mapper.readTree(body).get("token").asString()).andExpect(status().isOk());
     }
 
     @Test
@@ -147,7 +147,7 @@ class SignInAndLimitTest {
         String name = "u" + UUID.randomUUID().toString().substring(0, 12);
         String body = signUp(name).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        return new Account(name, mapper.readTree(body).get("token").asText());
+        return new Account(name, mapper.readTree(body).get("token").asString());
     }
 
     private ResultActions signUp(String name) throws Exception {

@@ -1,10 +1,10 @@
 package com.email.writer;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.ExpectedCount;
@@ -56,7 +56,7 @@ class InputAndErrorTest {
                         }))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        token = mapper.readTree(body).get("token").asText();
+        token = mapper.readTree(body).get("token").asString();
     }
 
     @Test
@@ -86,6 +86,14 @@ class InputAndErrorTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(json(post("/api/v1/auth/register"), Map.of(
                         "username", "longpw", "email", "longpw@example.com", "password", "x".repeat(73))))
+                .andExpect(status().isBadRequest());
+        // 40 letters, but 120 bytes
+        mvc.perform(json(post("/api/v1/auth/register"), Map.of(
+                        "username", "longpw", "email", "longpw@example.com", "password", "\u0939".repeat(40)))
+                        .with(r -> {
+                            r.setRemoteAddr(UUID.randomUUID().toString());
+                            return r;
+                        }))
                 .andExpect(status().isBadRequest());
     }
 

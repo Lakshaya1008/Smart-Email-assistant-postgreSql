@@ -2,8 +2,8 @@ package com.email.writer.service;
 
 import com.email.writer.dto.EmailRequest;
 import com.email.writer.exception.ReplyGenerationException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -210,10 +210,10 @@ public class EmailGeneratorService {
                         .path("content").path("parts");
                 if (parts.isArray() && parts.size() > 0) {
                     JsonNode textNode = parts.get(0).path("text");
-                    if (!textNode.isMissingNode()) return textNode.asText().trim();
+                    if (!textNode.isMissingNode()) return textNode.asString().trim();
                 }
             }
-            return root.has("output") ? root.path("output").asText().trim() : raw;
+            return root.has("output") ? root.path("output").asString().trim() : raw;
         } catch (Exception ex) {
             log.warn("Unable to parse Gemini JSON response, using raw string");
             return raw;
