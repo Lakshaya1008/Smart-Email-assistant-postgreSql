@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import EmailForm from './EmailForm';
 import EmailReplies from './EmailReplies';
 import { emailService } from '../../services/emailService';
@@ -12,6 +12,7 @@ const EmailGenerator = ({ onReplyGenerated, deletedIds }) => {
   const [replies, setReplies] = useState(null);
   const [lastRequest, setLastRequest] = useState(null);
   const [coldStart, setColdStart] = useState(false);
+  const formRef = useRef(null);
 
   const handleGenerateReplies = async (emailData) => {
     setLoading(true);
@@ -37,6 +38,11 @@ const EmailGenerator = ({ onReplyGenerated, deletedIds }) => {
 
   const handleRegenerateReplies = async () => {
     if (!lastRequest) return;
+    const request = formRef.current.read();
+    if (!request) {
+      showError('Check the email form above, then regenerate.');
+      return;
+    }
 
     setLoading(true);
     setColdStart(false);
@@ -46,8 +52,9 @@ const EmailGenerator = ({ onReplyGenerated, deletedIds }) => {
     const coldStartTimer = setTimeout(() => setColdStart(true), 7000);
 
     try {
-      const response = await emailService.regenerateReplies(lastRequest);
+      const response = await emailService.regenerateReplies(request);
       setReplies(response);
+      setLastRequest(request); // saving a reply records the email it answers
       showSuccess('New reply variations generated!');
       if (onReplyGenerated) onReplyGenerated();
     } catch (error) {
@@ -79,7 +86,7 @@ const EmailGenerator = ({ onReplyGenerated, deletedIds }) => {
 
         <div className="generator-content">
           <div className="generator-form-section">
-            <EmailForm onGenerate={handleGenerateReplies} loading={loading} />
+            <EmailForm ref={formRef} onGenerate={handleGenerateReplies} loading={loading} />
           </div>
 
           {loading && (

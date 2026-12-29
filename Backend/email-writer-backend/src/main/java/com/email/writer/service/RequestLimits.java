@@ -23,6 +23,11 @@ public class RequestLimits {
                 && limiter.tryAcquire("generate-all", appGenerationsPerDay, appGenerationsPerDay);
     }
 
+    /** A retry is one more call to Gemini, so it counts toward the app's daily total too. */
+    public boolean allowExtraCall() {
+        return limiter.tryAcquire("generate-all", appGenerationsPerDay, appGenerationsPerDay);
+    }
+
     public int remainingGenerations(String username) {
         return limiter.remaining("generate:" + username, GENERATIONS_PER_MINUTE);
     }

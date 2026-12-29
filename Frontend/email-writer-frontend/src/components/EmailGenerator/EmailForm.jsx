@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useImperativeHandle, useState, useEffect } from 'react';
 import { EMAIL_TONES, LANGUAGE_OPTIONS } from '../../utils/constants';
 import { rateLimiter } from '../../utils/rateLimiter';
 import LoadingSpinner from '../Common/LoadingSpinner';
 import './EmailGenerator.css';
 
-const EmailForm = ({ onGenerate, loading }) => {
+const EmailForm = ({ ref, onGenerate, loading }) => {
   const [formData, setFormData] = useState({
     subject: '',
     emailContent: '',
@@ -55,6 +55,19 @@ const EmailForm = ({ onGenerate, loading }) => {
     return Object.keys(newErrors).length === 0;
   };
 
+  const currentRequest = () => ({
+    subject:      formData.subject.trim(),
+    emailContent: formData.emailContent.trim(),
+    replyNotes:   formData.replyNotes.trim(),
+    tone:         formData.tone,
+    language:     formData.language
+  });
+
+  // Regenerate asks for the form as it is now. Null means something is missing, and the form says what.
+  useImperativeHandle(ref, () => ({
+    read: () => (validateForm() ? currentRequest() : null)
+  }));
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!validateForm()) return;
@@ -65,13 +78,7 @@ const EmailForm = ({ onGenerate, loading }) => {
     if (!canRequest.canProceed) return;
 
     rateLimiter.recordRequest(formData.emailContent, formData.subject);
-    onGenerate({
-      subject:      formData.subject.trim(),
-      emailContent: formData.emailContent.trim(),
-      replyNotes:   formData.replyNotes.trim(),
-      tone:         formData.tone,
-      language:     formData.language
-    });
+    onGenerate(currentRequest());
   };
 
   const handleClear = () => {

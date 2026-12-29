@@ -137,6 +137,8 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
               ? { ...reply, isFavorite: response.isFavorite }
               : reply
       ));
+      // A reply that is no longer a favorite leaves the favorites list and its count.
+      if (filtersRef.current.showFavoritesOnly) loadReplies(pageRef.current);
       if (onReplyUpdated) onReplyUpdated();
       showSuccess(response.message);
     } catch (error) {
@@ -184,6 +186,8 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
       default: return 'All Saved Replies';
     }
   };
+
+  const filtered = Boolean(filters.tone || filters.fromDate || filters.toDate);
 
   // ── Render ─────────────────────────────────────────────────────────────
   return (
@@ -327,16 +331,18 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
                 <div className="replies-empty">
                   <div className="empty-state">
                     <i className="fas fa-bookmark empty-icon"></i>
-                    <h3>No Saved Replies</h3>
+                    <h3>{filtered && currentView !== 'search' ? 'Nothing matches' : 'No Saved Replies'}</h3>
                     <p>
                       {currentView === 'search'
                           ? `No replies found matching "${searchQuery}"`
+                          : filtered
+                              ? `No ${currentView === 'favorites' ? 'favorites' : 'saved replies'} match these filters`
                           : currentView === 'favorites'
                               ? "You haven't marked any replies as favorites yet"
                               : "You haven't saved any email replies yet. Generate some replies to get started!"
                       }
                     </p>
-                    {currentView === 'all' && (
+                    {currentView === 'all' && !filtered && (
                         <button
                             className="btn btn-primary"
                             onClick={() => onViewChange && onViewChange('generator')}

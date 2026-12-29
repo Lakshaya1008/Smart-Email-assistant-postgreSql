@@ -12,7 +12,7 @@ vi.mock('./services/replyService', () => ({
   replyService: { getReplyStatistics: vi.fn(async () => ({ totalReplies: 0 })) }
 }));
 vi.mock('./services/emailService', () => ({
-  emailService: { generateReplies: vi.fn() }
+  emailService: { generateReplies: vi.fn(), regenerateReplies: vi.fn() }
 }));
 
 afterEach(() => {
@@ -52,4 +52,31 @@ test('a failed generation stays on screen until it is closed', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Close notification' }));
   act(() => { vi.advanceTimersByTime(300); });
   expect(screen.queryByText('The AI is busy right now.')).toBeNull();
+});
+
+test('regenerate sends the form as it is now', async () => {
+  const answer = { summary: 's', replies: ['a', 'b', 'c'] };
+  emailService.generateReplies.mockResolvedValue(answer);
+  emailService.regenerateReplies.mockResolvedValue(answer);
+  show();
+  await submit();
+
+  fireEvent.change(screen.getByLabelText(/What should the reply say/), { target: { value: ' Friday works ' } });
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: /Regenerate/ })));
+
+  expect(emailService.regenerateReplies).toHaveBeenLastCalledWith(
+    expect.objectContaining({ subject: 'Report', replyNotes: 'Friday works' }));
+});
+
+test('regenerate asks for the email again once the form is cleared', async () => {
+  emailService.generateReplies.mockResolvedValue({ summary: 's', replies: ['a', 'b', 'c'] });
+  emailService.regenerateReplies.mockClear();
+  show();
+  await submit();
+
+  fireEvent.click(screen.getAllByRole('button', { name: /^\s*Clear$/ })[0]); // the form's own Clear
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: /Regenerate/ })));
+
+  expect(emailService.regenerateReplies).not.toHaveBeenCalled();
+  expect(screen.getByText('Email subject is required')).toBeTruthy();
 });

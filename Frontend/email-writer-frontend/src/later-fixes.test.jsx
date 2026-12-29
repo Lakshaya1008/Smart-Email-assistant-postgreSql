@@ -19,7 +19,7 @@ vi.mock('./hooks/useAuth', () => ({
 vi.mock('./services/replyService', () => ({
   replyService: {
     getReplyHistory: vi.fn(), getFavoriteReplies: vi.fn(), searchReplies: vi.fn(),
-    deleteReply: vi.fn(), getReplyStatistics: vi.fn(), saveReply: vi.fn()
+    deleteReply: vi.fn(), getReplyStatistics: vi.fn(), saveReply: vi.fn(), toggleFavorite: vi.fn()
   }
 }));
 vi.mock('./services/emailService', () => ({
@@ -277,4 +277,43 @@ test('a saved reply that is deleted can be saved again', async () => {
 
   await waitFor(() => expect(screen.queryByTitle('Already saved')).toBeNull());
   expect(screen.getAllByTitle('Save reply')).toHaveLength(3);
+});
+
+test('a reply removed from favourites leaves the favourites list', async () => {
+  replyService.getReplyHistory.mockResolvedValue(page([1, 2].map((id) => id), { content: [1, 2].map((id) => ({ ...reply(id), isFavorite: true })) }));
+  replyService.toggleFavorite.mockResolvedValue({ isFavorite: false, message: 'Removed' });
+  render(<SavedReplies />);
+  await screen.findByText('2 replies');
+  fireEvent.click(screen.getByRole('checkbox'));
+  await screen.findByText('Favorite Replies');
+  await screen.findByText('2 replies');
+
+  replyService.getReplyHistory.mockResolvedValue({ content: [{ ...reply(2), isFavorite: true }], total: 1 });
+  fireEvent.click(screen.getAllByTitle('Remove from favorites')[0]);
+
+  expect(await screen.findByText('1 reply')).toBeTruthy();
+  expect(screen.queryByText('Subject 1')).toBeNull();
+});
+
+test('a filter that matches nothing does not say nothing was saved', async () => {
+  render(<SavedReplies />);
+  await screen.findByText('2 replies');
+  replyService.getReplyHistory.mockResolvedValue({ content: [], total: 0 });
+
+  type(screen.getByDisplayValue('All tones'), 'casual');
+  expect(await screen.findByText('No saved replies match these filters')).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(await screen.findByText('No favorites match these filters')).toBeTruthy();
+});
+
+test('the export file is named with the local date', async () => {
+  const { replyService: real } = await vi.importActual('./services/replyService');
+  const download = vi.spyOn(apiService, 'download').mockResolvedValue();
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-28T20:00:00Z')); // already the 29th in India
+
+  await real.exportReplies();
+
+  expect(download.mock.calls[0][1]).toBe('saved_replies_2026-12-29.csv');
 });
