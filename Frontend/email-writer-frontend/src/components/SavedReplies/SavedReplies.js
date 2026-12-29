@@ -70,7 +70,7 @@ const SavedReplies = ({ onReplyUpdated, onViewChange }) => {
         setPagination({
           currentPage: response.currentPage || 0,
           totalPages: response.totalPages || 0,
-          totalElements: response.totalElements || 0,
+          totalElements: response.totalElements ?? response.total ?? 0, // filtered lists send `total`
           size: response.size || 20
         });
         setCurrentView('all');
@@ -128,12 +128,13 @@ const SavedReplies = ({ onReplyUpdated, onViewChange }) => {
   // loadReplies — no waiting for the async setFilters() to settle.
   const handleFilterChange = (newFilters) => {
     const mergedFilters = { ...filtersRef.current, ...newFilters };
+    const favoritesToggled = mergedFilters.showFavoritesOnly !== filtersRef.current.showFavoritesOnly;
     setFilters(mergedFilters);
 
-    // showFavoritesOnly changes are handled by the useEffect above.
-    // All other filter changes (tone, dates) call loadReplies directly
+    // Switching favorites on or off is handled by the useEffect above.
+    // All other filter changes (tone, dates, clear) call loadReplies directly
     // with the already-merged filters so they take effect immediately.
-    if (!('showFavoritesOnly' in newFilters)) {
+    if (!favoritesToggled) {
       loadReplies(0, mergedFilters);
     }
   };

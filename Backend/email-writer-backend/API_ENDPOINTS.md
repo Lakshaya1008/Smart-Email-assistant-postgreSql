@@ -80,6 +80,16 @@ POST /api/v1/auth/login
 
 ---
 
+### Sign Out (JWT required)
+```http
+POST /api/v1/auth/logout
+```
+Ends every sign-in of this account, on all devices.
+
+Sign-in and sign-up answer `429` after too many tries.
+
+---
+
 ### Auth Test (Public)
 ```http
 GET /api/v1/auth/test
@@ -201,22 +211,6 @@ GET /api/v1/email/ping
 
 ---
 
-### Email Connectivity Test (Public, calls Gemini)
-```http
-GET /api/v1/email/test
-```
-
-#### Success Response (200)
-```json
-{
-  "status": "ok",
-  "summary": "string",
-  "reply": "string"
-}
-```
-
----
-
 ## Saved Replies Endpoints (`/api/v1/replies`) - JWT required
 
 ### Save Reply
@@ -256,8 +250,8 @@ GET /api/v1/replies/history
 - `page` (optional, default: `0`)
 - `size` (optional, default: `20`)
 - `tone` (optional)
-- `fromDate` (optional, ISO date-time)
-- `toDate` (optional, ISO date-time)
+- `fromDate` (optional, `YYYY-MM-DD`, the whole day counts)
+- `toDate` (optional, `YYYY-MM-DD`, the whole day counts)
 
 #### Success Response (200) - Paginated (when no filters)
 ```json

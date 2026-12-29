@@ -19,13 +19,13 @@ export const API_ENDPOINTS = {
   AUTH: {
     LOGIN:    '/api/v1/auth/login',
     REGISTER: '/api/v1/auth/register',
+    LOGOUT:   '/api/v1/auth/logout',
     TEST:     '/api/v1/auth/test'
   },
   EMAIL: {
     GENERATE:        '/api/v1/email/generate',
     REGENERATE:      '/api/v1/email/regenerate',
     GENERATE_SINGLE: '/api/v1/email/generate-single',
-    TEST:            '/api/v1/email/test',
     PING:            '/api/v1/email/ping'
   },
   REPLIES: {

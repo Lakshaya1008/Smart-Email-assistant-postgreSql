@@ -1,7 +1,9 @@
 package com.email.writer.controller;
 
-import org.springframework.boot.actuate.health.Health;
+import org.springframework.boot.actuate.health.CompositeHealth;
+import org.springframework.boot.actuate.health.HealthComponent;
 import org.springframework.boot.actuate.health.HealthEndpoint;
+import org.springframework.boot.actuate.health.Status;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,7 +32,6 @@ import java.util.Map;
  *   HTTP 503 Service Unavailable
  *
  * For cron job pings: use /actuator/health (simpler) or /custom-health (richer).
- * Do NOT use /api/email/test — it makes a real Gemini API call and wastes quota.
  */
 @RestController
 public class CustomHealthController {
@@ -43,34 +44,21 @@ public class CustomHealthController {
 
     @GetMapping("/custom-health")
     public ResponseEntity<Map<String, Object>> health() {
-        Health health = (Health) healthEndpoint.health();
-        Map<String, String> services = new LinkedHashMap<>();
-        String overallStatus = "UP";
-        boolean anyDown = false;
+        HealthComponent health = healthEndpoint.health();
 
-        if (health.getDetails() != null) {
-            for (Map.Entry<String, Object> entry : health.getDetails().entrySet()) {
-                String key = entry.getKey();
-                // Map actuator internal names to readable keys
-                String mappedKey = key.equalsIgnoreCase("db") ? "database" : key;
-                String status = "UNKNOWN";
-                Object value = entry.getValue();
-                if (value instanceof Map<?, ?> map) {
-                    Object st = map.get("status");
-                    if (st != null) status = st.toString();
-                }
-                services.put(mappedKey, status);
-                if (status.equalsIgnoreCase("DOWN")) anyDown = true;
-            }
+        Map<String, String> services = new LinkedHashMap<>();
+        if (health instanceof CompositeHealth composite && composite.getComponents() != null) {
+            composite.getComponents().forEach((name, component) -> services.put(
+                    // Map actuator internal names to readable keys
+                    name.equalsIgnoreCase("db") ? "database" : name,
+                    component.getStatus().getCode()));
         }
 
-        if (anyDown) overallStatus = "DOWN";
-
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("status", overallStatus);
+        response.put("status", health.getStatus().getCode());
         response.put("services", services);
 
-        HttpStatus httpStatus = overallStatus.equals("UP") ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE;
+        HttpStatus httpStatus = Status.UP.equals(health.getStatus()) ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE;
         return ResponseEntity.status(httpStatus).body(response);
     }
 }

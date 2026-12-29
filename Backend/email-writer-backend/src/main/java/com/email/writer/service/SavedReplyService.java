@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -43,6 +44,10 @@ import java.util.*;
 @Slf4j
 @Transactional
 public class SavedReplyService {
+
+    // Stand-ins for an empty date filter: PostgreSQL rejects the query on a bare null.
+    private static final LocalDate EARLIEST = LocalDate.of(1970, 1, 1);
+    private static final LocalDate LATEST = LocalDate.of(9999, 1, 1);
 
     private final SavedReplyRepository repo;
 
@@ -78,10 +83,13 @@ public class SavedReplyService {
 
     @Transactional(readOnly = true)
     public List<SavedReply> getUserRepliesFiltered(Long userId, String tone,
-                                                   LocalDateTime fromDate, LocalDateTime toDate) {
+                                                   LocalDate fromDate, LocalDate toDate) {
         log.debug("Filtering replies for user {} tone='{}' from={} to={}",
                 userId, tone, fromDate, toDate);
-        return repo.findByUserIdWithFilters(userId, tone, fromDate, toDate);
+        // Both picked days count in full: from 00:00 of the first to the end of the last.
+        LocalDateTime from = (fromDate != null ? fromDate : EARLIEST).atStartOfDay();
+        LocalDateTime before = (toDate != null ? toDate.plusDays(1) : LATEST).atStartOfDay();
+        return repo.findByUserIdWithFilters(userId, tone != null ? tone : "", from, before);
     }
 
     @Transactional(readOnly = true)
@@ -189,7 +197,7 @@ public class SavedReplyService {
         List<SavedReply> replies = repo.findByUserIdOrderByCreatedAtDesc(userId);
 
         StringBuilder csv = new StringBuilder();
-        csv.append("ID,Subject,Tone,Language,Created,Is_Favorite,Summary,Reply_Preview\n");
+        csv.append("ID,Subject,Tone,Language,Created,Is_Favorite,Summary,Reply\n");
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -200,8 +208,8 @@ public class SavedReplyService {
             csv.append(escapeCsv(reply.getLanguage())).append(",");
             csv.append(reply.getCreatedAt().format(formatter)).append(",");
             csv.append(Boolean.TRUE.equals(reply.getIsFavorite())).append(",");
-            csv.append(escapeCsv(truncateText(reply.getSummary(), 100))).append(",");
-            csv.append(escapeCsv(truncateText(reply.getReplyText(), 200))).append("\n");
+            csv.append(escapeCsv(reply.getSummary())).append(",");
+            csv.append(escapeCsv(reply.getReplyText())).append("\n");
         }
 
         log.info("Exported {} replies to CSV for user {}", replies.size(), userId);
@@ -209,15 +217,12 @@ public class SavedReplyService {
     }
 
     private String escapeCsv(String field) {
-        if (field == null) return "";
-        if (field.contains(",") || field.contains("\"") || field.contains("\n")) {
+        if (field == null || field.isEmpty()) return "";
+        // Spreadsheets run a cell starting with these as a formula. A leading quote mark stops that.
+        if ("=+-@\t\r".indexOf(field.charAt(0)) >= 0) field = "'" + field;
+        if (field.contains(",") || field.contains("\"") || field.contains("\n") || field.contains("\r")) {
             return "\"" + field.replace("\"", "\"\"") + "\"";
         }
         return field;
-    }
-
-    private String truncateText(String text, int maxLength) {
-        if (text == null) return "";
-        return text.length() <= maxLength ? text : text.substring(0, maxLength) + "...";
     }
 }

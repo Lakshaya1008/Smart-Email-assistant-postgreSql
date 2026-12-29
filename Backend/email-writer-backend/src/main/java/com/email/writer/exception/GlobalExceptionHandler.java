@@ -3,9 +3,12 @@ package com.email.writer.exception;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,6 +50,18 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * No replies to show. 503 rather than 502, which proxies often replace with their own page.
+     */
+    @ExceptionHandler(ReplyGenerationException.class)
+    public ResponseEntity<?> handleGeneration(ReplyGenerationException ex) {
+        log.warn("Reply generation failed", ex);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                "error", "generation_failed",
+                "message", ex.getMessage()
+        ));
+    }
+
+    /**
      * Known business errors thrown by service/auth layer.
      * These carry user-safe messages (e.g. "Username already exists",
      * "Invalid username or password", "Reply not found with ID: 5").
@@ -74,9 +89,8 @@ public class GlobalExceptionHandler {
             // Determine correct status
             HttpStatus status = HttpStatus.BAD_REQUEST;
             if (msg.contains("not found")) status = HttpStatus.NOT_FOUND;
-            if (msg.contains("Access denied") || msg.contains("not authenticated")) {
-                status = HttpStatus.UNAUTHORIZED;
-            }
+            if (msg.contains("Access denied")) status = HttpStatus.FORBIDDEN; // 401 would sign them out
+            if (msg.contains("not authenticated")) status = HttpStatus.UNAUTHORIZED;
 
             log.warn("Business rule violation [{}]: {}", status, msg);
             return ResponseEntity.status(status).body(Map.of(
@@ -94,11 +108,27 @@ public class GlobalExceptionHandler {
         ));
     }
 
+    /** A body that is not valid JSON, or a value of the wrong type in the address. */
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<?> handleUnreadable(Exception ex) {
+        log.warn("Unreadable request: {}", ex.getMessage());
+        return ResponseEntity.badRequest().body(Map.of(
+                "error", "bad_request",
+                "message", "The request could not be read."
+        ));
+    }
+
     /**
      * Catch-all for any other exception types.
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleException(Exception ex) {
+        // Spring's own errors (wrong address, method or content type) already carry their status.
+        if (ex instanceof ErrorResponse known) {
+            return ResponseEntity.status(known.getStatusCode())
+                    .headers(known.getHeaders())
+                    .body(Map.of("error", "request_error", "message", "The request is not supported."));
+        }
         log.error("Unhandled exception [{}]: {}", ex.getClass().getSimpleName(), ex.getMessage(), ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
                 "error", "internal_error",

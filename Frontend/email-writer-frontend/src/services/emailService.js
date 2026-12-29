@@ -28,15 +28,6 @@ class EmailService {
       throw new Error(error.data?.details || error.message || 'Failed to generate email reply');
     }
   }
-
-  // Test email generation service
-  async testEmailService() {
-    try {
-      return await apiService.get(API_ENDPOINTS.EMAIL.TEST, {}, { includeAuth: false });
-    } catch (error) {
-      throw new Error('Email generation service test failed');
-    }
-  }
 }
 
 export const emailService = new EmailService();

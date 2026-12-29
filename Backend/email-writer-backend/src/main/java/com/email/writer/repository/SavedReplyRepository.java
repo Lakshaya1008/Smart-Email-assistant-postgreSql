@@ -37,14 +37,14 @@ public interface SavedReplyRepository extends JpaRepository<SavedReply, Long> {
                                                       @Param("tone") String tone);
 
     @Query("SELECT sr FROM SavedReply sr WHERE sr.user.id = :userId " +
-            "AND (:tone IS NULL OR LOWER(sr.tone) = LOWER(:tone)) " +
-            "AND (:fromDate IS NULL OR sr.createdAt >= :fromDate) " +
-            "AND (:toDate IS NULL OR sr.createdAt <= :toDate) " +
+            "AND (:tone = '' OR LOWER(sr.tone) = LOWER(:tone)) " +
+            "AND sr.createdAt >= :from " +
+            "AND sr.createdAt < :before " +
             "ORDER BY sr.createdAt DESC")
     List<SavedReply> findByUserIdWithFilters(@Param("userId") Long userId,
                                              @Param("tone") String tone,
-                                             @Param("fromDate") LocalDateTime fromDate,
-                                             @Param("toDate") LocalDateTime toDate);
+                                             @Param("from") LocalDateTime from,
+                                             @Param("before") LocalDateTime before);
 
     long countByUserId(Long userId);
 

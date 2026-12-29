@@ -24,14 +24,19 @@ public class SaveReplyRequest {
     private String emailSubject;
 
     @NotBlank(message = "Email content is required")
+    @Size(max = 2000, message = "Email content must not exceed 2000 characters")
     private String emailContent;
 
+    @Size(max = 50, message = "Tone must not exceed 50 characters")
     private String tone;     // Optional
 
+    @Size(max = 10, message = "Language must not exceed 10 characters")
     private String language; // Optional — e.g. "en", "hi", "fr"
 
     @NotBlank(message = "Reply text is required")
+    @Size(max = 10000, message = "Reply text must not exceed 10000 characters")
     private String replyText;
 
+    @Size(max = 10000, message = "Summary must not exceed 10000 characters")
     private String summary;  // Optional
 }

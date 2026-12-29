@@ -140,6 +140,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    authService.logout();    // reads the token now, before it is removed below
     clearLogoutTimer();      // cancel any pending auto-logout
     removeStoredToken();
     removeStoredUser();      // was missing before — clears persisted user data
