@@ -32,7 +32,6 @@ export const API_ENDPOINTS = {
     SAVE:      '/api/v1/replies/save',
     HISTORY:   '/api/v1/replies/history',
     SEARCH:    '/api/v1/replies/search',
-    FAVORITES: '/api/v1/replies/favorites',
     FAVORITE:  '/api/v1/replies/{id}/favorite',
     DELETE:    '/api/v1/replies/{id}',
     STATS:     '/api/v1/replies/stats',

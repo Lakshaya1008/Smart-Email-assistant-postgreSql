@@ -8,7 +8,7 @@ import ReplyCard from './ReplyCard';
 import LoadingSpinner from '../Common/LoadingSpinner';
 import './SavedReplies.css';
 
-const SavedReplies = ({ onReplyUpdated, onViewChange }) => {
+const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
   const { showError, showSuccess } = useNotification();
   const [replies, setReplies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -68,17 +68,13 @@ const SavedReplies = ({ onReplyUpdated, onViewChange }) => {
         if (request !== requestRef.current) return;
         setReplies(response.results || []);
         setPagination(prev => ({ ...prev, totalElements: response.total || 0 }));
-      } else if (showFavoritesOnly) {
-        const response = await replyService.getFavoriteReplies();
-        if (request !== requestRef.current) return;
-        setReplies(response.favorites || []);
-        setPagination(prev => ({ ...prev, totalElements: response.total || 0 }));
       } else {
         const response = await replyService.getReplyHistory({
           page,
           size: 20,
           ...(tone && { tone }),
-          ...dates
+          ...dates,
+          ...(showFavoritesOnly && { favorite: true })
         });
         if (request !== requestRef.current) return;
         setReplies(response.content || []);
@@ -151,6 +147,7 @@ const SavedReplies = ({ onReplyUpdated, onViewChange }) => {
   const handleDeleteReply = async (replyId) => {
     try {
       await replyService.deleteReply(replyId);
+      if (onReplyDeleted) onReplyDeleted(replyId);
       // Reload, so the count and the pages stay right.
       const emptiedPage = replies.length === 1 && pagination.currentPage > 0;
       loadReplies(emptiedPage ? pagination.currentPage - 1 : pagination.currentPage);

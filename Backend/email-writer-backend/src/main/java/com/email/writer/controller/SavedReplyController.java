@@ -55,13 +55,14 @@ public class SavedReplyController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
-            @RequestParam(defaultValue = "UTC") ZoneId zone) {
+            @RequestParam(defaultValue = "UTC") ZoneId zone,
+            @RequestParam(defaultValue = "false") boolean favorite) {
 
         User user = authService.getCurrentUser(authentication);
 
-        if (tone != null || fromDate != null || toDate != null) {
+        if (tone != null || fromDate != null || toDate != null || favorite) {
             List<SavedReply> filtered = savedReplyService.findUserReplies(
-                    user.getId(), "", tone, fromDate, toDate, zone, false);
+                    user.getId(), "", tone, fromDate, toDate, zone, favorite);
             return ResponseEntity.ok(Map.of(
                     "content", filtered, "total", filtered.size(), "filtered", true));
         }

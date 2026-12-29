@@ -19,7 +19,7 @@ vi.mock('./hooks/useAuth', () => ({
 vi.mock('./services/replyService', () => ({
   replyService: {
     getReplyHistory: vi.fn(), getFavoriteReplies: vi.fn(), searchReplies: vi.fn(),
-    deleteReply: vi.fn(), getReplyStatistics: vi.fn()
+    deleteReply: vi.fn(), getReplyStatistics: vi.fn(), saveReply: vi.fn()
   }
 }));
 vi.mock('./services/emailService', () => ({
@@ -43,6 +43,7 @@ beforeEach(() => {
   replyService.searchReplies.mockReset().mockResolvedValue({ results: [reply(1)], total: 1 });
   replyService.deleteReply.mockReset().mockResolvedValue({});
   replyService.getReplyStatistics.mockReset().mockResolvedValue({ totalReplies: 2 });
+  replyService.saveReply.mockReset().mockResolvedValue({ id: 1 });
 });
 
 afterEach(() => {
@@ -248,4 +249,32 @@ test('search and export send the filters and the time zone', async () => {
 
   expect(get).toHaveBeenCalledWith('/api/v1/replies/search', { q: 'invoice', tone: 'casual', favorite: true });
   expect(download.mock.calls[0][0]).toMatch(/\/export\?zone=Asia%2F(Kolkata|Calcutta)$/);
+});
+
+test('favourites only follows the tone and date filters', async () => {
+  render(<SavedReplies />);
+  await screen.findByText('2 replies');
+  fireEvent.click(screen.getByRole('checkbox'));
+  type(screen.getByDisplayValue('All tones'), 'casual');
+  type(dateFields()[0], '2026-03-10');
+
+  await waitFor(() => expect(replyService.getReplyHistory).toHaveBeenLastCalledWith(
+    expect.objectContaining({ favorite: true, tone: 'casual', fromDate: '2026-03-10', zone: india })));
+  expect(screen.getByText('Favorite Replies')).toBeTruthy();
+});
+
+test('a saved reply that is deleted can be saved again', async () => {
+  render(<App />);
+  await generate();
+  fireEvent.click(screen.getAllByTitle('Save reply')[0]);
+  await screen.findByTitle('Already saved');
+
+  goTo(/Saved Replies/);
+  await screen.findByText('2 replies');
+  deleteFirst();
+  await waitFor(() => expect(replyService.deleteReply).toHaveBeenCalled());
+  goTo(/Email Generator|Generator/);
+
+  await waitFor(() => expect(screen.queryByTitle('Already saved')).toBeNull());
+  expect(screen.getAllByTitle('Save reply')).toHaveLength(3);
 });

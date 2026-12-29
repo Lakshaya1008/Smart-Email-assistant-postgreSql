@@ -30,15 +30,6 @@ class ReplyService {
     }
   }
 
-  // Get favorite replies
-  async getFavoriteReplies() {
-    try {
-      return await apiService.get(API_ENDPOINTS.REPLIES.FAVORITES);
-    } catch (error) {
-      throw new Error(error.data?.reason || error.message || 'Failed to fetch favorite replies');
-    }
-  }
-
   // Toggle favorite status
   async toggleFavorite(replyId) {
     try {
