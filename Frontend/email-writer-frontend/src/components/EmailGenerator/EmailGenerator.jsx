@@ -26,7 +26,7 @@ const EmailGenerator = ({ onReplyGenerated, deletedIds }) => {
       showSuccess('Email replies generated successfully!');
       if (onReplyGenerated) onReplyGenerated();
     } catch (error) {
-      showError(error.message);
+      showError(error.message, 0); // stays until closed
       setReplies(null);
     } finally {
       clearTimeout(coldStartTimer);
@@ -51,7 +51,7 @@ const EmailGenerator = ({ onReplyGenerated, deletedIds }) => {
       showSuccess('New reply variations generated!');
       if (onReplyGenerated) onReplyGenerated();
     } catch (error) {
-      showError(error.message);
+      showError(error.message, 0);
     } finally {
       clearTimeout(coldStartTimer);
       setLoading(false);
@@ -91,7 +91,7 @@ const EmailGenerator = ({ onReplyGenerated, deletedIds }) => {
                 {coldStart && (
                     <div className="cold-start-message">
                       <i className="fas fa-clock"></i>
-                      <span>Waking up the server… This may take a few seconds.</span>
+                      <span>Still working. After a quiet spell the server can take a few minutes to wake up.</span>
                     </div>
                 )}
               </div>

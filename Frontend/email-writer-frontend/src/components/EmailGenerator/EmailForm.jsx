@@ -8,6 +8,7 @@ const EmailForm = ({ onGenerate, loading }) => {
   const [formData, setFormData] = useState({
     subject: '',
     emailContent: '',
+    replyNotes: '',
     tone: 'professional',
     language: 'en'
   });
@@ -67,13 +68,14 @@ const EmailForm = ({ onGenerate, loading }) => {
     onGenerate({
       subject:      formData.subject.trim(),
       emailContent: formData.emailContent.trim(),
+      replyNotes:   formData.replyNotes.trim(),
       tone:         formData.tone,
       language:     formData.language
     });
   };
 
   const handleClear = () => {
-    setFormData({ subject: '', emailContent: '', tone: 'professional', language: 'en' });
+    setFormData({ subject: '', emailContent: '', replyNotes: '', tone: 'professional', language: 'en' });
     setErrors({});
     setRateLimitStatus(null);
   };
@@ -153,6 +155,21 @@ const EmailForm = ({ onGenerate, loading }) => {
               <i className="fas fa-info-circle"></i>
               Keep content under 2000 characters
             </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="replyNotes" className="form-label">What should the reply say? (optional)</label>
+            <textarea
+                id="replyNotes"
+                name="replyNotes"
+                value={formData.replyNotes}
+                onChange={handleChange}
+                className="form-input form-textarea"
+                placeholder="e.g. Friday works. The report is not ready yet."
+                rows="3"
+                disabled={loading}
+                maxLength="1000"
+            />
           </div>
 
           <div className="form-row">

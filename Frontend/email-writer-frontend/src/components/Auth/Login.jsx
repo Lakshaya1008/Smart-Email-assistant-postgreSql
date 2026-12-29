@@ -133,7 +133,7 @@ const Login = () => {
         {coldStart && (
           <div className="cold-start-message">
             <i className="fas fa-clock"></i>
-            <span>Waking up the server… This may take a few seconds.</span>
+            <span>Waking up the server… After a quiet spell this can take a few minutes.</span>
           </div>
         )}
 

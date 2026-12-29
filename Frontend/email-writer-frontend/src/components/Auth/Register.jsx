@@ -18,6 +18,7 @@ const Register = () => {
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [coldStart, setColdStart] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -65,6 +66,7 @@ const Register = () => {
     if (!validateForm()) return;
 
     setLoading(true);
+    const coldStartTimer = setTimeout(() => setColdStart(true), 7000);
     try {
       await register({
         username: formData.username.trim(),
@@ -78,6 +80,8 @@ const Register = () => {
     } catch (error) {
       showError(error.message || 'Registration failed. Please try again.');
     } finally {
+      clearTimeout(coldStartTimer);
+      setColdStart(false);
       setLoading(false);
     }
   };
@@ -224,6 +228,13 @@ const Register = () => {
                 <div className="form-error">{errors.confirmPassword}</div>
             )}
           </div>
+
+          {coldStart && (
+            <div className="cold-start-message">
+              <i className="fas fa-clock"></i>
+              <span>Waking up the server… After a quiet spell this can take a few minutes.</span>
+            </div>
+          )}
 
           <button
               type="submit"

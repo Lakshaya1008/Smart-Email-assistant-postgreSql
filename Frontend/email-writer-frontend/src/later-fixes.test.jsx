@@ -224,7 +224,7 @@ test('the Generate button stays off for a full minute', () => {
   expect(button.disabled).toBe(false);
 });
 
-test('the website waits 75 seconds for an answer', async () => {
+test('the website waits long enough for a sleeping server', async () => {
   vi.useFakeTimers();
   vi.stubGlobal('fetch', (url, { signal }) => new Promise((resolve, reject) => {
     signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
@@ -232,10 +232,10 @@ test('the website waits 75 seconds for an answer', async () => {
   let failure = null;
   apiService.post('/slow').catch((error) => { failure = error.message; });
 
-  await act(() => vi.advanceTimersByTimeAsync(74000));
+  await act(() => vi.advanceTimersByTimeAsync(230000));
   expect(failure).toBeNull();
 
-  await act(() => vi.advanceTimersByTimeAsync(2000));
+  await act(() => vi.advanceTimersByTimeAsync(11000));
   expect(failure).toBe('Request timeout. Please try again.');
 });
 
