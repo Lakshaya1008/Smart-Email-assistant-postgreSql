@@ -100,7 +100,7 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.register(validRequest))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessage("Email already exists");
+                .hasMessage(AuthService.SIGN_UP_REFUSED);
 
         verify(userService, never()).save(any());
     }

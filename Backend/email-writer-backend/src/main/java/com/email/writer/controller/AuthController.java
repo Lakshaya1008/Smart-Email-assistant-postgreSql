@@ -1,14 +1,18 @@
 package com.email.writer.controller;
 
 import com.email.writer.dto.AuthResponse;
+import com.email.writer.dto.ForgotPasswordRequest;
 import com.email.writer.dto.LoginRequest;
 import com.email.writer.dto.RegisterRequest;
+import com.email.writer.dto.ResetPasswordRequest;
 import com.email.writer.service.AuthService;
+import com.email.writer.service.PasswordResetService;
 import com.email.writer.service.RequestLimits;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -27,6 +31,8 @@ public class AuthController {
 
     private final AuthService authService;
     private final RequestLimits limits;
+    private final PasswordResetService passwordResets;
+    private final TaskExecutor applicationTaskExecutor;
 
     @PostMapping("/register")
     public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request,
@@ -48,6 +54,37 @@ public class AuthController {
         log.info("Login attempt for username: {}", request.getUsername());
         AuthResponse res = authService.login(request);
         return ResponseEntity.ok(res);
+    }
+
+    /** Answers the same, and as fast, whether or not the address has an account. */
+    @PostMapping("/password/forgot")
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request,
+                                            HttpServletRequest http) {
+        if (!limits.allowResetRequest(http.getRemoteAddr())) {
+            return tooManyTries();
+        }
+        if (!passwordResets.isAvailable()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                    "error", "reset_unavailable",
+                    "message", "Password reset isn't available right now. Please try again later."));
+        }
+        String email = request.getEmail().trim();
+        applicationTaskExecutor.execute(() -> passwordResets.sendLink(email));
+        return ResponseEntity.ok(Map.of("message", "If an account uses that email, a link is on its way."));
+    }
+
+    @PostMapping("/password/reset")
+    public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest request,
+                                           HttpServletRequest http) {
+        if (!limits.allowPasswordReset(http.getRemoteAddr())) {
+            return tooManyTries();
+        }
+        if (!passwordResets.reset(request.getToken(), request.getPassword())) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "invalid_link",
+                    "message", "This link has expired or was already used."));
+        }
+        return ResponseEntity.ok(Map.of("message", "Password changed"));
     }
 
     /** Ends every sign-in of this account, on all devices. */

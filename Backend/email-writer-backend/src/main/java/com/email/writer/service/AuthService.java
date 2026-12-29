@@ -22,6 +22,10 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AuthService {
 
+    /** Says neither yes nor no to "does this address have an account?". */
+    public static final String SIGN_UP_REFUSED =
+            "We couldn't create an account with those details. If you've signed up before, sign in or reset your password.";
+
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
@@ -31,7 +35,7 @@ public class AuthService {
         if (userService.existsByUsername(request.getUsername()))
             throw new RuntimeException("Username already exists");
         if (userService.existsByEmail(request.getEmail()))
-            throw new RuntimeException("Email already exists");
+            throw new RuntimeException(SIGN_UP_REFUSED);
 
         User user = new User();
         user.setUsername(request.getUsername());

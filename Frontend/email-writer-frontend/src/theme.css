@@ -110,6 +110,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .btn-full-width { width: 100%; }
 .btn-small { font-size: 16px; padding-inline: 12px; }
 .btn-ghost, .btn-link { border-color: transparent; text-decoration: underline; }
+.forgot-link { align-self: flex-start; padding-inline: 0; font-size: 16px; }
 .btn-danger, .action-btn.danger, .user-menu-item.danger { color: var(--error); border-color: var(--error); }
 .action-btn { font-size: 16px; padding-inline: 12px; }
 .action-btn.favorited, .action-btn.saved { background: var(--chosen); color: var(--chosen-text); }

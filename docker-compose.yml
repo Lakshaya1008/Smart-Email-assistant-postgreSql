@@ -50,6 +50,11 @@ services:
       GEMINI_API_ENDPOINT: /v1beta/models/gemini-3.8-flash:generateContent
       GEMINI_API_KEY:      ${GEMINI_API_KEY}
 
+      # Password reset mail (Brevo); off while the key is empty
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_SENDER:   ${MAIL_SENDER:-}
+      WEBSITE_URL:   http://localhost:3000
+
       # App config
       SPRING_PROFILES_ACTIVE: prod
       CORS_ALLOWED_ORIGINS:   http://localhost:3000,http://localhost:3001

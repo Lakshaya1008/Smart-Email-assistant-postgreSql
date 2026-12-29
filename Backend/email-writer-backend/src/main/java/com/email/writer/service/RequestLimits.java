@@ -41,4 +41,18 @@ public class RequestLimits {
     public boolean allowSignUp(String address) {
         return limiter.tryAcquire("sign-up:" + address, 5, 20);
     }
+
+    public boolean allowResetRequest(String address) {
+        return limiter.tryAcquire("forgot-address:" + address, 5, 20);
+    }
+
+    /** Counts mails really sent: to one inbox, then for the whole app (the mail service has a daily allowance). */
+    public boolean allowResetMail(String email) {
+        return limiter.tryAcquire("forgot-mail:" + email.toLowerCase(), 1, 3)
+                && limiter.tryAcquire("forgot-all", 20, 200);
+    }
+
+    public boolean allowPasswordReset(String address) {
+        return limiter.tryAcquire("reset-address:" + address, 10, 50);
+    }
 }

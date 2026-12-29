@@ -20,6 +20,8 @@ export const API_ENDPOINTS = {
     LOGIN:    '/api/v1/auth/login',
     REGISTER: '/api/v1/auth/register',
     LOGOUT:   '/api/v1/auth/logout',
+    FORGOT:   '/api/v1/auth/password/forgot',
+    RESET:    '/api/v1/auth/password/reset',
     TEST:     '/api/v1/auth/test'
   },
   EMAIL: {

@@ -43,6 +43,27 @@ class AuthService {
     }
   }
 
+  async forgotPassword(email) {
+    return this.postSignedOut(API_ENDPOINTS.AUTH.FORGOT, { email });
+  }
+
+  async resetPassword(token, password) {
+    return this.postSignedOut(API_ENDPOINTS.AUTH.RESET, { token, password });
+  }
+
+  // Keeps the server's error code, and its wording for a refused field.
+  async postSignedOut(endpoint, body) {
+    try {
+      return await apiService.post(endpoint, body, { includeAuth: false });
+    } catch (error) {
+      const failure = new Error(error.status
+        ? error.data?.fieldErrors?.[0]?.message || error.message
+        : "Couldn't reach the server. Please try again.");
+      failure.code = error.data?.error;
+      throw failure;
+    }
+  }
+
   // End the sign-in on the server too. Signing out here must work even if this fails.
   async logout() {
     try {
