@@ -26,6 +26,7 @@ export const API_ENDPOINTS = {
     GENERATE:        '/api/v1/email/generate',
     REGENERATE:      '/api/v1/email/regenerate',
     GENERATE_SINGLE: '/api/v1/email/generate-single',
+    ASKS:            '/api/v1/email/asks',
     PING:            '/api/v1/email/ping'
   },
   REPLIES: {
@@ -39,7 +40,7 @@ export const API_ENDPOINTS = {
   }
 };
 
-export const APP_NAME = 'Smart Email Assistant';
+export const APP_NAME = 'Answermark';
 
 export const NOTIFICATION_TYPES = {
   SUCCESS: 'success',

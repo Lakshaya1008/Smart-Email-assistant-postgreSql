@@ -4,10 +4,14 @@ import { useNotification } from '../../hooks/useNotification';
 import { useTheme } from '../../hooks/useTheme';
 import { formatName } from '../../utils/helpers';
 import Modal from '../Common/Modal';
-import './Layout.css';
+import Logo from '../Common/Logo';
 
-// currentView was previously passed as a prop but never destructured — dead prop.
-// Now destructured so Header can show the active view state if needed in future.
+const SCREENS = [
+  { id: 'generator', label: 'Generator' },
+  { id: 'saved', label: 'Saved Replies' },
+  { id: 'statistics', label: 'Statistics' }
+];
+
 const Header = ({ currentView, onViewChange }) => {
   const { user, logout } = useAuth();
   const { showSuccess } = useNotification();
@@ -41,11 +45,22 @@ const Header = ({ currentView, onViewChange }) => {
       <header className="header">
         <div className="header-content">
           <div className="header-brand">
-            <h1 className="brand-title">
-              <i className="fas fa-envelope-open-text brand-icon"></i>
-              Smart Email Assistant
-            </h1>
+            <Logo />
+            <span className="brand-title">Answermark</span>
           </div>
+
+          <nav className="header-nav" aria-label="Screens">
+            {SCREENS.map((screen) => (
+                <button
+                    key={screen.id}
+                    className="nav-item"
+                    aria-current={currentView === screen.id ? 'page' : undefined}
+                    onClick={() => onViewChange(screen.id)}
+                >
+                  {screen.label}
+                </button>
+            ))}
+          </nav>
 
           <div className="header-user">
             {/* ref attached so the outside-click handler knows the menu boundary */}
@@ -56,16 +71,12 @@ const Header = ({ currentView, onViewChange }) => {
                   aria-expanded={showUserMenu}
                   aria-haspopup="true"
               >
-                <div className="user-avatar">
-                  <i className="fas fa-user"></i>
-                </div>
                 <div className="user-info">
                 <span className="user-name">
                   {formatName(user?.firstName, user?.lastName) || user?.username}
                 </span>
                   <span className="user-email">{user?.email}</span>
                 </div>
-                <i className={`fas fa-chevron-down menu-arrow ${showUserMenu ? 'open' : ''}`}></i>
               </button>
 
               {showUserMenu && (
@@ -82,33 +93,12 @@ const Header = ({ currentView, onViewChange }) => {
                     <div className="user-menu-items">
                       <button
                           className="user-menu-item"
-                          onClick={() => { onViewChange('statistics'); setShowUserMenu(false); }}
-                      >
-                        <i className="fas fa-chart-bar"></i>
-                        View Statistics
-                      </button>
-
-                      <button
-                          className="user-menu-item"
-                          onClick={() => { onViewChange('saved'); setShowUserMenu(false); }}
-                      >
-                        <i className="fas fa-bookmark"></i>
-                        Saved Replies
-                      </button>
-                    </div>
-
-                    <div className="user-menu-divider"></div>
-
-                    <div className="user-menu-items">
-                      <button
-                          className="user-menu-item"
                           onClick={(e) => {
                             e.stopPropagation();
                             toggleTheme();
                             setTimeout(() => setShowUserMenu(false), 300);
                           }}
                       >
-                        <i className={`fas ${theme === 'light' ? 'fa-moon' : 'fa-sun'}`}></i>
                         {theme === 'light' ? 'Dark Mode' : 'Light Mode'}
                       </button>
 
@@ -116,7 +106,6 @@ const Header = ({ currentView, onViewChange }) => {
                           className="user-menu-item"
                           onClick={() => { setShowAbout(true); setShowUserMenu(false); }}
                       >
-                        <i className="fas fa-info-circle"></i>
                         About
                       </button>
                     </div>
@@ -125,7 +114,6 @@ const Header = ({ currentView, onViewChange }) => {
 
                     <div className="user-menu-items">
                       <button className="user-menu-item danger" onClick={handleLogout}>
-                        <i className="fas fa-sign-out-alt"></i>
                         Sign Out
                       </button>
                     </div>
@@ -140,18 +128,17 @@ const Header = ({ currentView, onViewChange }) => {
             <Modal
                 isOpen={true}
                 onClose={() => setShowAbout(false)}
-                title="About Smart Email Assistant"
+                title="About Answermark"
                 size="medium"
             >
               <div className="about-modal">
                 <div className="about-header">
-                  <i className="fas fa-envelope-open-text about-icon"></i>
-                  <h3>Smart Email Assistant</h3>
+                  <h3>Answermark</h3>
                   <p className="about-version">Version 1.0.0</p>
                 </div>
 
                 <div className="about-description">
-                  <p>AI-powered email reply generation using advanced language models</p>
+                  <p>See what an email asks, tap your answers and get the reply.</p>
                 </div>
 
                 <div className="about-developer">
@@ -168,7 +155,6 @@ const Header = ({ currentView, onViewChange }) => {
                         rel="noopener noreferrer"
                         className="about-link"
                     >
-                      <i className="fab fa-github"></i>
                       GitHub
                     </a>
 
@@ -178,7 +164,6 @@ const Header = ({ currentView, onViewChange }) => {
                         rel="noopener noreferrer"
                         className="about-link"
                     >
-                      <i className="fab fa-linkedin"></i>
                       LinkedIn
                     </a>
                   </div>

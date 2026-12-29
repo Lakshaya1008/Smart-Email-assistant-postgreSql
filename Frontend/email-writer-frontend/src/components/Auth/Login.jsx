@@ -3,7 +3,6 @@ import { useAuth } from '../../hooks/useAuth';
 import { useNotification } from '../../hooks/useNotification';
 import { validateUsername, validatePassword } from '../../utils/helpers';
 import LoadingSpinner from '../Common/LoadingSpinner';
-import './Auth.css';
 
 const Login = () => {
   const { login } = useAuth();
@@ -122,7 +121,7 @@ const Login = () => {
               aria-label={showPassword ? "Hide password" : "Show password"}
               tabIndex="-1"
             >
-              <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+              {showPassword ? 'Hide' : 'Show'}
             </button>
           </div>
           {errors.password && (
@@ -132,7 +131,6 @@ const Login = () => {
 
         {coldStart && (
           <div className="cold-start-message">
-            <i className="fas fa-clock"></i>
             <span>Waking up the server… After a quiet spell this can take a few minutes.</span>
           </div>
         )}

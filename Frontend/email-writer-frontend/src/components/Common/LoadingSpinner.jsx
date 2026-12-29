@@ -1,5 +1,4 @@
 import React from 'react';
-import './Common.css';
 
 const LoadingSpinner = ({ size = 'medium', text = '', className = '' }) => {
   const sizeClass = `spinner-${size}`;

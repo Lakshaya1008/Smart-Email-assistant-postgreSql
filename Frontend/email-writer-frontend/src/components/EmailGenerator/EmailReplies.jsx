@@ -4,12 +4,8 @@ import { useNotification } from '../../hooks/useNotification';
 import { copyToClipboard } from '../../utils/helpers';
 import LoadingSpinner from '../Common/LoadingSpinner';
 import Modal from '../Common/Modal';
-import './EmailGenerator.css';
 
-// onReplySaved was previously missing from this destructuring — the parent passes it
-// correctly but it was always undefined inside the component, so stats never refreshed
-// after saving. Fixed by adding it here.
-const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegenerate, loading, onReplySaved, deletedIds }) => {
+const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegenerate, loading, deletedIds }) => {
   const { showSuccess, showError } = useNotification();
   const [savingIndex, setSavingIndex] = useState(null);
   const [savedIds, setSavedIds] = useState({}); // reply index -> id it was saved under
@@ -65,11 +61,6 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
       // Mark this index as saved
       setSavedIds(prev => ({ ...prev, [index]: id }));
       showSuccess(`Reply ${index + 1} saved successfully!`);
-
-      // Trigger sidebar stats refresh — this was always undefined before the fix
-      if (onReplySaved) {
-        onReplySaved();
-      }
     } catch (error) {
       showError('Failed to save reply');
     } finally {
@@ -89,7 +80,6 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
             <div className="reply-card summary-card fade-in">
               <div className="reply-header">
                 <h3 className="reply-number">
-                  <i className="fas fa-file-alt"></i>
                   Email Summary
                 </h3>
                 <div className="reply-actions">
@@ -98,7 +88,7 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                       className="action-btn"
                       title="Copy summary to clipboard"
                   >
-                    <i className="fas fa-copy"></i>
+                    Copy
                   </button>
                   {replies.summary && replies.summary.length > 200 && (
                       <button
@@ -106,7 +96,7 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                           className="action-btn"
                           title="View full summary"
                       >
-                        <i className="fas fa-expand"></i>
+                        View
                       </button>
                   )}
                 </div>
@@ -133,7 +123,6 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
         <div className="replies-header">
           <div className="replies-title-section">
             <h2 className="replies-title">
-              <i className="fas fa-reply-all"></i>
               Generated Replies
             </h2>
           </div>
@@ -151,7 +140,6 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                   </>
               ) : (
                   <>
-                    <i className="fas fa-sync-alt"></i>
                     Regenerate
                   </>
               )}
@@ -161,7 +149,6 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                 className="btn btn-secondary"
                 disabled={loading}
             >
-              <i className="fas fa-times"></i>
               Clear
             </button>
           </div>
@@ -175,7 +162,6 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                 <div key={index} className="reply-card">
                   <div className="reply-header">
                     <h3 className="reply-number">
-                      <i className="fas fa-comment-alt"></i>
                       Reply Option {index + 1}
                     </h3>
                     <div className="reply-actions">
@@ -184,27 +170,22 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                           className="action-btn"
                           title="Copy to clipboard"
                       >
-                        <i className="fas fa-copy"></i>
+                        Copy
                       </button>
                       <button
                           onClick={() => handleSaveReply(reply, index)}
                           className={`action-btn ${isSaved ? 'saved' : ''}`}
                           disabled={savingIndex === index}
                           title={isSaved ? 'Already saved' : 'Save reply'}
-                          style={isSaved ? { color: 'var(--color-success, #22c55e)' } : {}}
                       >
-                        {savingIndex === index ? (
-                            <i className="fas fa-spinner fa-spin"></i>
-                        ) : (
-                            <i className={`fas ${isSaved ? 'fa-check' : 'fa-bookmark'}`}></i>
-                        )}
+                        {savingIndex === index ? 'Saving...' : isSaved ? 'Saved' : 'Save'}
                       </button>
                       <button
                           onClick={() => handleExpandReply(reply, index)}
                           className="action-btn"
                           title="View full reply"
                       >
-                        <i className="fas fa-expand"></i>
+                        View
                       </button>
                     </div>
                   </div>
@@ -212,12 +193,6 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                   <div className="reply-content">
                     <p className="reply-text">{reply}</p>
                   </div>
-
-                  {isSaved && (
-                      <div style={{ padding: '4px 0 0', fontSize: '11px', color: 'var(--color-success, #22c55e)' }}>
-                        <i className="fas fa-check-circle"></i> Saved
-                      </div>
-                  )}
                 </div>
             );
           })}
@@ -240,7 +215,6 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                       onClick={() => handleCopyReply(expandedReply.reply, expandedReply.index)}
                       className="btn btn-outline"
                   >
-                    <i className="fas fa-copy"></i>
                     Copy to Clipboard
                   </button>
                   <button
@@ -255,12 +229,10 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                         </>
                     ) : isIndexSaved(expandedReply.index) ? (
                         <>
-                          <i className="fas fa-check"></i>
                           Saved
                         </>
                     ) : (
                         <>
-                          <i className="fas fa-bookmark"></i>
                           Save Reply
                         </>
                     )}
@@ -287,7 +259,6 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                       onClick={handleCopySummary}
                       className="btn btn-outline"
                   >
-                    <i className="fas fa-copy"></i>
                     Copy to Clipboard
                   </button>
                 </div>

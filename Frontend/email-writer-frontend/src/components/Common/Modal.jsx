@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import './Common.css';
 
 const Modal = ({
                  isOpen,
@@ -64,7 +63,7 @@ const Modal = ({
                         onClick={onClose}
                         aria-label="Close modal"
                     >
-                      <i className="fas fa-times"></i>
+                      Close
                     </button>
                 )}
               </div>

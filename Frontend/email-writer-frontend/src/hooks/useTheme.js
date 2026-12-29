@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 
-const THEME_STORAGE_KEY = 'email_writer_theme';
+const THEME_STORAGE_KEY = 'answermark_theme';
 
 export const useTheme = () => {
   const [theme, setTheme] = useState(() => {
-    // Get theme from localStorage or default to 'light'
+    // Get theme from localStorage or default to 'dark', the wine page
     const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-    return savedTheme || 'light';
+    return savedTheme || 'dark';
   });
 
   useEffect(() => {

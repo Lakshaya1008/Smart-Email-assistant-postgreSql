@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import './App.css';
 import { useAuth } from './hooks/useAuth';
 import { useNotification } from './hooks/useNotification';
 
@@ -12,31 +11,21 @@ import SavedReplies from './components/SavedReplies/SavedReplies';
 import Statistics from './components/SavedReplies/Statistics';
 import Notification from './components/Common/Notification';
 import LoadingSpinner from './components/Common/LoadingSpinner';
+import Logo from './components/Common/Logo';
 
 function App() {
   const { user, loading: authLoading } = useAuth();
   const { notification } = useNotification();
   const [currentView, setCurrentView] = useState('generator');
   const [showLogin, setShowLogin] = useState(true);
-  const [statsRefreshFn, setStatsRefreshFn] = useState(null);
   // So the generator can offer "save" again for a reply deleted under Saved Replies.
   const [deletedIds, setDeletedIds] = useState(new Set());
-
-  const handleStatsRefresh = (refreshFunction) => {
-    setStatsRefreshFn(() => refreshFunction);
-  };
-
-  const refreshStats = () => {
-    if (statsRefreshFn) {
-      statsRefreshFn();
-    }
-  };
 
   if (authLoading) {
     return (
         <div className="app-loading">
           <LoadingSpinner size="large" />
-          <p>Loading Smart Email Assistant...</p>
+          <p>Loading Answermark...</p>
         </div>
     );
   }
@@ -46,9 +35,15 @@ function App() {
         <div className="App">
           <div className="auth-container">
             <div className="auth-header">
-              <h1>Smart Email Assistant</h1>
-              <p>AI-powered email reply generation</p>
+              <h1><Logo size={44} />Answermark</h1>
+              <p>See what an email asks, tap your answers and get the reply.</p>
             </div>
+
+            <figure className="example">
+              <figcaption>An example</figcaption>
+              <p>Hi Sam, <span className="mark mark-0 done">can you move our demo to Friday?</span></p>
+              <p className="example-answer">You tap <strong>Yes, Friday</strong>. The reply says: “Friday works for the demo.”</p>
+            </figure>
 
             <div className="auth-toggle">
               <button
@@ -80,7 +75,6 @@ function App() {
       case 'saved':
         return (
             <SavedReplies
-                onReplyUpdated={refreshStats}
                 onReplyDeleted={(id) => setDeletedIds(prev => new Set([...prev, id]))}
                 onViewChange={setCurrentView}
             />
@@ -94,14 +88,10 @@ function App() {
 
   return (
       <div className="App">
-        <Layout
-            currentView={currentView}
-            onViewChange={setCurrentView}
-            onStatsRefresh={handleStatsRefresh}
-        >
+        <Layout currentView={currentView} onViewChange={setCurrentView}>
           {/* Stays mounted, so generated replies survive a visit to another screen. */}
           <div hidden={currentView !== 'generator'}>
-            <EmailGenerator onReplyGenerated={refreshStats} deletedIds={deletedIds} />
+            <EmailGenerator deletedIds={deletedIds} />
           </div>
           {renderOtherView()}
         </Layout>

@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import './SavedReplies.css';
 
 const SearchBar = ({ value, onChange, placeholder = "Search..." }) => {
   const [isFocused, setIsFocused] = useState(false);
@@ -23,7 +22,6 @@ const SearchBar = ({ value, onChange, placeholder = "Search..." }) => {
   return (
       <div className={`search-bar ${isFocused ? 'focused' : ''}`}>
         <div className="search-input-container">
-          <i className="fas fa-search search-icon"></i>
           <input
               ref={inputRef}
               type="text"
@@ -42,14 +40,13 @@ const SearchBar = ({ value, onChange, placeholder = "Search..." }) => {
                   type="button"
                   title="Clear search"
               >
-                <i className="fas fa-times"></i>
+                Clear
               </button>
           )}
         </div>
 
         {value && (
             <div className="search-status">
-              <i className="fas fa-search"></i>
               <span>Searching for "{value}"</span>
             </div>
         )}
