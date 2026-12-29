@@ -7,6 +7,10 @@ public class ReplyGenerationException extends RuntimeException {
         super("Couldn't write replies, try again", cause);
     }
 
+    public ReplyGenerationException(String message, Throwable cause) {
+        super(message, cause);
+    }
+
     public ReplyGenerationException() {
         this(null);
     }

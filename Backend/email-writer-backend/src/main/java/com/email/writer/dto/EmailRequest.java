@@ -22,4 +22,7 @@ public class EmailRequest {
 
     @Size(max = 10, message = "Language must not exceed 10 characters")
     private String language; // optional; default "en" at service layer if null
+
+    @Size(max = 1000, message = "What the reply should say must not exceed 1000 characters")
+    private String replyNotes; // optional; what the sender wants the reply to say
 }

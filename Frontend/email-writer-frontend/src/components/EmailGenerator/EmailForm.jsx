@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useImperativeHandle, useState, useEffect } from 'react';
 import { EMAIL_TONES, LANGUAGE_OPTIONS } from '../../utils/constants';
 import { rateLimiter } from '../../utils/rateLimiter';
 import LoadingSpinner from '../Common/LoadingSpinner';
 import './EmailGenerator.css';
 
-const EmailForm = ({ onGenerate, loading }) => {
+const EmailForm = ({ ref, onGenerate, loading }) => {
   const [formData, setFormData] = useState({
     subject: '',
     emailContent: '',
+    replyNotes: '',
     tone: 'professional',
     language: 'en'
   });
@@ -54,6 +55,19 @@ const EmailForm = ({ onGenerate, loading }) => {
     return Object.keys(newErrors).length === 0;
   };
 
+  const currentRequest = () => ({
+    subject:      formData.subject.trim(),
+    emailContent: formData.emailContent.trim(),
+    replyNotes:   formData.replyNotes.trim(),
+    tone:         formData.tone,
+    language:     formData.language
+  });
+
+  // Regenerate asks for the form as it is now. Null means something is missing, and the form says what.
+  useImperativeHandle(ref, () => ({
+    read: () => (validateForm() ? currentRequest() : null)
+  }));
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!validateForm()) return;
@@ -64,16 +78,11 @@ const EmailForm = ({ onGenerate, loading }) => {
     if (!canRequest.canProceed) return;
 
     rateLimiter.recordRequest(formData.emailContent, formData.subject);
-    onGenerate({
-      subject:      formData.subject.trim(),
-      emailContent: formData.emailContent.trim(),
-      tone:         formData.tone,
-      language:     formData.language
-    });
+    onGenerate(currentRequest());
   };
 
   const handleClear = () => {
-    setFormData({ subject: '', emailContent: '', tone: 'professional', language: 'en' });
+    setFormData({ subject: '', emailContent: '', replyNotes: '', tone: 'professional', language: 'en' });
     setErrors({});
     setRateLimitStatus(null);
   };
@@ -153,6 +162,21 @@ const EmailForm = ({ onGenerate, loading }) => {
               <i className="fas fa-info-circle"></i>
               Keep content under 2000 characters
             </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="replyNotes" className="form-label">What should the reply say? (optional)</label>
+            <textarea
+                id="replyNotes"
+                name="replyNotes"
+                value={formData.replyNotes}
+                onChange={handleChange}
+                className="form-input form-textarea"
+                placeholder="e.g. Friday works. The report is not ready yet."
+                rows="3"
+                disabled={loading}
+                maxLength="1000"
+            />
           </div>
 
           <div className="form-row">

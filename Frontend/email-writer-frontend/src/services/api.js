@@ -1,6 +1,9 @@
 import { API_BASE_URL } from '../utils/constants';
 import { getStoredToken, removeStoredToken } from '../utils/storage';
 
+// A server that has been idle takes about 140 seconds to wake, and a busy AI can add up to 100 more.
+const WAIT_MS = 240000;
+
 class ApiService {
   constructor() {
     this.baseURL = API_BASE_URL;
@@ -52,7 +55,7 @@ class ApiService {
   // GET request with AbortController timeout
   async get(endpoint, params = {}, options = {}) {
     const controller = new AbortController();
-    const timeout = options.timeout || 75000;
+    const timeout = options.timeout || WAIT_MS;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {
@@ -84,7 +87,7 @@ class ApiService {
   // POST request with AbortController timeout
   async post(endpoint, data = {}, options = {}) {
     const controller = new AbortController();
-    const timeout = options.timeout || 75000;
+    const timeout = options.timeout || WAIT_MS;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {
@@ -109,7 +112,7 @@ class ApiService {
   // PUT request with AbortController timeout
   async put(endpoint, data = {}, options = {}) {
     const controller = new AbortController();
-    const timeout = options.timeout || 75000;
+    const timeout = options.timeout || WAIT_MS;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {
@@ -134,7 +137,7 @@ class ApiService {
   // DELETE request with AbortController timeout
   async delete(endpoint, options = {}) {
     const controller = new AbortController();
-    const timeout = options.timeout || 75000;
+    const timeout = options.timeout || WAIT_MS;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {

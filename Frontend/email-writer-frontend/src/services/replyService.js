@@ -62,7 +62,11 @@ class ReplyService {
   // Export replies
   async exportReplies(format = 'csv') {
     try {
-      const timestamp = new Date().toISOString().split('T')[0];
+      // The date where the user is, not in UTC.
+      const now = new Date();
+      const timestamp = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+          .map(part => String(part).padStart(2, '0'))
+          .join('-');
       const filename = `saved_replies_${timestamp}.${format}`;
       const zone = encodeURIComponent(viewerTimeZone());
       await apiService.download(`${API_ENDPOINTS.REPLIES.EXPORT}?zone=${zone}`, filename);
