@@ -1,14 +1,15 @@
 import React from 'react';
+import { afterEach, expect, test, vi } from 'vitest';
 import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-library/react';
 import SavedReplies from './components/SavedReplies/SavedReplies';
 import EmailForm from './components/EmailGenerator/EmailForm';
 import { replyService } from './services/replyService';
 import { copyToClipboard } from './utils/helpers';
 
-jest.mock('./services/replyService', () => ({
-  replyService: { getReplyHistory: jest.fn(), getFavoriteReplies: jest.fn(), searchReplies: jest.fn() }
+vi.mock('./services/replyService', () => ({
+  replyService: { getReplyHistory: vi.fn(), getFavoriteReplies: vi.fn(), searchReplies: vi.fn() }
 }));
-jest.mock('./hooks/useNotification', () => {
+vi.mock('./hooks/useNotification', () => {
   const notify = { showError: () => {}, showSuccess: () => {} };
   return { useNotification: () => notify };
 });
@@ -17,7 +18,7 @@ const reply = { id: 1, emailSubject: 'Hi', replyText: 'Hello', tone: 'casual', c
 
 afterEach(() => {
   cleanup();
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 const pickTone = async () => {
@@ -48,8 +49,8 @@ test('clearing the filters loads the full list again', async () => {
 });
 
 test('the Generate button comes back once the limit has passed', () => {
-  jest.useFakeTimers();
-  const onGenerate = jest.fn();
+  vi.useFakeTimers();
+  const onGenerate = vi.fn();
   render(<EmailForm onGenerate={onGenerate} loading={false} />);
   fireEvent.change(screen.getByLabelText('Email Subject'), { target: { value: 'Meeting' } });
   fireEvent.change(screen.getByLabelText(/Email Content/), { target: { value: 'Can we meet tomorrow?' } });
@@ -59,7 +60,7 @@ test('the Generate button comes back once the limit has passed', () => {
   expect(onGenerate).toHaveBeenCalledTimes(8);
   expect(button.disabled).toBe(true);
 
-  act(() => { jest.advanceTimersByTime(61000); });
+  act(() => { vi.advanceTimersByTime(61000); });
 
   expect(button.disabled).toBe(false);
 });

@@ -1,7 +1,7 @@
 // API Configuration
 const getApiBaseUrl = () => {
-  if (process.env.REACT_APP_API_URL) {
-    return process.env.REACT_APP_API_URL;
+  if (import.meta.env.REACT_APP_API_URL) {
+    return import.meta.env.REACT_APP_API_URL;
   }
   const hostname = window.location.hostname;
   if (hostname === 'localhost' || hostname === '127.0.0.1') {
@@ -32,7 +32,6 @@ export const API_ENDPOINTS = {
     SAVE:      '/api/v1/replies/save',
     HISTORY:   '/api/v1/replies/history',
     SEARCH:    '/api/v1/replies/search',
-    FAVORITES: '/api/v1/replies/favorites',
     FAVORITE:  '/api/v1/replies/{id}/favorite',
     DELETE:    '/api/v1/replies/{id}',
     STATS:     '/api/v1/replies/stats',

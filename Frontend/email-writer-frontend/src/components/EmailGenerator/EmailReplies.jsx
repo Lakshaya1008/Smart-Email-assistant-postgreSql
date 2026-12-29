@@ -9,12 +9,14 @@ import './EmailGenerator.css';
 // onReplySaved was previously missing from this destructuring — the parent passes it
 // correctly but it was always undefined inside the component, so stats never refreshed
 // after saving. Fixed by adding it here.
-const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegenerate, loading, onReplySaved }) => {
+const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegenerate, loading, onReplySaved, deletedIds }) => {
   const { showSuccess, showError } = useNotification();
   const [savingIndex, setSavingIndex] = useState(null);
-  const [savedIndices, setSavedIndices] = useState(new Set()); // track which replies have been saved
+  const [savedIds, setSavedIds] = useState({}); // reply index -> id it was saved under
   const [expandedReply, setExpandedReply] = useState(null);
   const [showSummaryModal, setShowSummaryModal] = useState(false);
+
+  const isIndexSaved = (index) => index in savedIds && !deletedIds?.has(savedIds[index]);
 
   const handleCopySummary = async () => {
     try {
@@ -44,14 +46,14 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
 
   const handleSaveReply = async (reply, index) => {
     // Prevent saving the same reply again
-    if (savedIndices.has(index)) {
+    if (isIndexSaved(index)) {
       showSuccess('This reply is already saved.');
       return;
     }
 
     setSavingIndex(index);
     try {
-      await replyService.saveReply({
+      const { id } = await replyService.saveReply({
         emailSubject: originalEmail?.subject || 'Generated Reply',
         emailContent: originalEmail?.emailContent || '',
         tone: originalEmail?.tone || 'professional',
@@ -61,7 +63,7 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
       });
 
       // Mark this index as saved
-      setSavedIndices(prev => new Set([...prev, index]));
+      setSavedIds(prev => ({ ...prev, [index]: id }));
       showSuccess(`Reply ${index + 1} saved successfully!`);
 
       // Trigger sidebar stats refresh — this was always undefined before the fix
@@ -168,7 +170,7 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
         {/* Reply Cards */}
         <div className="replies-grid">
           {replies.replies && replies.replies.map((reply, index) => {
-            const isSaved = savedIndices.has(index);
+            const isSaved = isIndexSaved(index);
             return (
                 <div key={index} className="reply-card">
                   <div className="reply-header">
@@ -244,14 +246,14 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                   <button
                       onClick={() => handleSaveReply(expandedReply.reply, expandedReply.index)}
                       className="btn btn-primary"
-                      disabled={savingIndex === expandedReply.index || savedIndices.has(expandedReply.index)}
+                      disabled={savingIndex === expandedReply.index || isIndexSaved(expandedReply.index)}
                   >
                     {savingIndex === expandedReply.index ? (
                         <>
                           <LoadingSpinner size="small" />
                           Saving...
                         </>
-                    ) : savedIndices.has(expandedReply.index) ? (
+                    ) : isIndexSaved(expandedReply.index) ? (
                         <>
                           <i className="fas fa-check"></i>
                           Saved

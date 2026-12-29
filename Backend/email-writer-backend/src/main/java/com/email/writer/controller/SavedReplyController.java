@@ -15,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -53,13 +54,15 @@ public class SavedReplyController {
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(defaultValue = "UTC") ZoneId zone,
+            @RequestParam(defaultValue = "false") boolean favorite) {
 
         User user = authService.getCurrentUser(authentication);
 
-        if (tone != null || fromDate != null || toDate != null) {
-            List<SavedReply> filtered = savedReplyService.getUserRepliesFiltered(
-                    user.getId(), tone, fromDate, toDate);
+        if (tone != null || fromDate != null || toDate != null || favorite) {
+            List<SavedReply> filtered = savedReplyService.findUserReplies(
+                    user.getId(), "", tone, fromDate, toDate, zone, favorite);
             return ResponseEntity.ok(Map.of(
                     "content", filtered, "total", filtered.size(), "filtered", true));
         }
@@ -80,6 +83,12 @@ public class SavedReplyController {
     public ResponseEntity<?> searchReplies(
             @RequestParam(value = "q", required = false) String q,
             @RequestParam(value = "tone", required = false) String tone,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(defaultValue = "UTC") ZoneId zone,
+            @RequestParam(defaultValue = "false") boolean favorite,
             Authentication authentication) {
         if (q == null || q.trim().isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of(
@@ -88,7 +97,8 @@ public class SavedReplyController {
             ));
         }
         User currentUser = authService.getCurrentUser(authentication);
-        List<SavedReply> replies = savedReplyService.searchUserReplies(currentUser.getId(), q, tone);
+        List<SavedReply> replies = savedReplyService.findUserReplies(
+                currentUser.getId(), q, tone, fromDate, toDate, zone, favorite);
         return ResponseEntity.ok(Map.of(
                 "results", replies, "query", q,
                 "tone", tone != null ? tone : "", "total", replies.size()
@@ -127,9 +137,11 @@ public class SavedReplyController {
     }
 
     @GetMapping("/export")
-    public ResponseEntity<?> exportReplies(Authentication authentication) {
+    public ResponseEntity<?> exportReplies(
+            Authentication authentication,
+            @RequestParam(defaultValue = "UTC") ZoneId zone) {
         User user = authService.getCurrentUser(authentication);
-        String csvData = savedReplyService.exportUserRepliesToCsv(user.getId());
+        String csvData = savedReplyService.exportUserRepliesToCsv(user.getId(), zone);
         return ResponseEntity.ok()
                 .header("Content-Type", "text/csv")
                 .header("Content-Disposition",

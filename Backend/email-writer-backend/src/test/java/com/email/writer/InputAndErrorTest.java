@@ -1,10 +1,10 @@
 package com.email.writer;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.ExpectedCount;
@@ -26,16 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "spring.datasource.url=${TEST_DB_URL:jdbc:postgresql://localhost:5432/emailwriter_test}",
-        "spring.datasource.username=${TEST_DB_USERNAME:emailwriter}",
-        "spring.datasource.password=${TEST_DB_PASSWORD:emailwriter}",
-        "gemini.api.url=http://gemini.test",
-        "gemini.api.endpoint=/generate",
-        "gemini.api.key=test-key",
-        "jwt.secret=test-only-jwt-secret-that-is-long-enough-for-hs512-signing-0123456789",
-        "app.limits.gemini-per-day=1000000"
-})
+@SpringBootTest(properties = "app.limits.gemini-per-day=1000000")
 @AutoConfigureMockMvc
 class InputAndErrorTest {
 
@@ -56,7 +47,7 @@ class InputAndErrorTest {
                         }))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        token = mapper.readTree(body).get("token").asText();
+        token = mapper.readTree(body).get("token").asString();
     }
 
     @Test
@@ -64,7 +55,7 @@ class InputAndErrorTest {
         MockRestServiceServer gemini = MockRestServiceServer.createServer(restTemplate);
         gemini.expect(ExpectedCount.manyTimes(), anything()).andRespond(withSuccess(
                 mapper.writeValueAsString(Map.of("candidates", List.of(Map.of("content", Map.of("parts",
-                        List.of(Map.of("text", "REPLY 1: a\nREPLY 2: b\nREPLY 3: c"))))))),
+                        List.of(Map.of("text", "REPLY 1: a\nREPLY 2: b\nREPLY 3: c"))), "finishReason", "STOP")))),
                 MediaType.APPLICATION_JSON));
 
         for (String address : List.of("generate", "regenerate", "generate-single")) {
@@ -86,6 +77,14 @@ class InputAndErrorTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(json(post("/api/v1/auth/register"), Map.of(
                         "username", "longpw", "email", "longpw@example.com", "password", "x".repeat(73))))
+                .andExpect(status().isBadRequest());
+        // 40 letters, but 120 bytes
+        mvc.perform(json(post("/api/v1/auth/register"), Map.of(
+                        "username", "longpw", "email", "longpw@example.com", "password", "\u0939".repeat(40)))
+                        .with(r -> {
+                            r.setRemoteAddr(UUID.randomUUID().toString());
+                            return r;
+                        }))
                 .andExpect(status().isBadRequest());
     }
 

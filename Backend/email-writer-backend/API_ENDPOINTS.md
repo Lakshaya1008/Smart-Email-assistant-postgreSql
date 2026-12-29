@@ -31,7 +31,7 @@ POST /api/v1/auth/register
 {
   "username": "string (required, 3-50)",
   "email": "string (required, valid email)",
-  "password": "string (required, min 6)",
+  "password": "string (required, 6-72)",
   "firstName": "string (optional)",
   "lastName": "string (optional)"
 }
@@ -114,10 +114,10 @@ POST /api/v1/email/generate
 #### Request Body
 ```json
 {
-  "subject": "string",
-  "emailContent": "string",
-  "tone": "string (optional)",
-  "language": "string (optional, default: en)"
+  "subject": "string (optional, max 500)",
+  "emailContent": "string (required, max 2000)",
+  "tone": "string (optional, max 50)",
+  "language": "string (optional, max 10, default: en)"
 }
 ```
 
@@ -138,7 +138,7 @@ X-RateLimit-Remaining: <number>
 ```json
 {
   "error": "rate_limit_exceeded",
-  "message": "You have reached the request limit (8 per minute / 200 per day). Please wait before trying again."
+  "message": "The request limit is reached (8 per minute / 200 per day each, and a daily total for the app). Please try again later."
 }
 ```
 
@@ -222,11 +222,11 @@ POST /api/v1/replies/save
 ```json
 {
   "emailSubject": "string (required, max 500)",
-  "emailContent": "string (required)",
-  "tone": "string (optional)",
-  "language": "string (optional)",
-  "replyText": "string (required)",
-  "summary": "string (optional)"
+  "emailContent": "string (required, max 2000)",
+  "tone": "string (optional, max 50)",
+  "language": "string (optional, max 10)",
+  "replyText": "string (required, max 10000)",
+  "summary": "string (optional, max 10000)"
 }
 ```
 
@@ -358,12 +358,13 @@ GET /api/v1/replies/stats
 {
   "username": "string",
   "totalReplies": 20,
-  "favoriteCount": 5,
+  "favoriteReplies": 5,
   "toneDistribution": {
     "professional": 12,
     "casual": 8
   },
-  "recentActivity": ["2026-04-07T10:20:30"]
+  "recentActivity": 3,
+  "topSubjects": [{ "subject": "Meeting", "count": 4 }]
 }
 ```
 
@@ -421,6 +422,22 @@ GET /custom-health
 ---
 
 ## Common Error Responses
+
+### Replies could not be written (503)
+```json
+{
+  "error": "generation_failed",
+  "message": "Couldn't write replies, try again"
+}
+```
+
+### Someone else's reply (403)
+```json
+{
+  "error": "request_error",
+  "message": "Access denied: Reply belongs to different user"
+}
+```
 
 ### Validation Error (400)
 ```json

@@ -1,11 +1,11 @@
 package com.email.writer;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -34,15 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Whole-application tests on a real PostgreSQL database. Only Gemini is faked.
  */
-@SpringBootTest(properties = {
-        "spring.datasource.url=${TEST_DB_URL:jdbc:postgresql://localhost:5432/emailwriter_test}",
-        "spring.datasource.username=${TEST_DB_USERNAME:emailwriter}",
-        "spring.datasource.password=${TEST_DB_PASSWORD:emailwriter}",
-        "gemini.api.url=http://gemini.test",
-        "gemini.api.endpoint=/generate",
-        "gemini.api.key=test-key",
-        "jwt.secret=test-only-jwt-secret-that-is-long-enough-for-hs512-signing-0123456789"
-})
+@SpringBootTest
 @AutoConfigureMockMvc
 class ApiFixesTest {
 
@@ -71,7 +63,7 @@ class ApiFixesTest {
                                 "password", "secret123"))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        token = mapper.readTree(body).get("token").asText();
+        token = mapper.readTree(body).get("token").asString();
     }
 
     /* ── Password hash ───────────────────────────────────────────────── */
@@ -163,6 +155,18 @@ class ApiFixesTest {
     }
 
     @Test
+    void cutOffAnswerIsAFailure() throws Exception {
+        // Looks complete, but Gemini says it ran out of room in the middle of the last reply.
+        gemini.expect(ExpectedCount.manyTimes(), anything()).andRespond(withSuccess(
+                geminiSays("SUMMARY: s\nREPLY 1: one\nREPLY 2: two\nREPLY 3: thr\nReply: thr", "MAX_TOKENS"),
+                MediaType.APPLICATION_JSON));
+
+        for (String address : List.of("generate", "regenerate", "generate-single")) {
+            expectGenerationFailure(address);
+        }
+    }
+
+    @Test
     void threeRepliesAreReturnedAsWritten() throws Exception {
         gemini.expect(anything()).andRespond(withSuccess(
                 geminiSays("SUMMARY: s\n\nREPLY 1: one\n\nREPLY 2: two\n\nREPLY 3: three"),
@@ -174,6 +178,21 @@ class ApiFixesTest {
                 .andExpect(jsonPath("$.replies[0]").value("one"))
                 .andExpect(jsonPath("$.replies[1]").value("two"))
                 .andExpect(jsonPath("$.replies[2]").value("three"));
+    }
+
+    @Test
+    void geminiRequestLeavesRoomForThinkingAndDropsRetiredSettings() throws Exception {
+        gemini.expect(ExpectedCount.manyTimes(), anything())
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.generationConfig.maxOutputTokens").value(8192))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.generationConfig.temperature").doesNotExist())
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.generationConfig.topP").doesNotExist())
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath("$.generationConfig.topK").doesNotExist())
+                .andRespond(withSuccess(
+                        geminiSays("SUMMARY: s\nREPLY 1: a\nREPLY 2: b\nREPLY 3: c\nReply: single"), MediaType.APPLICATION_JSON));
+
+        mvc.perform(generate("generate")).andExpect(status().isOk());
+        mvc.perform(generate("regenerate")).andExpect(status().isOk());
+        mvc.perform(generate("generate-single")).andExpect(status().isOk());
     }
 
     /* ── Helpers ─────────────────────────────────────────────────────── */
@@ -224,8 +243,13 @@ class ApiFixesTest {
     }
 
     private String geminiSays(String text) throws Exception {
-        return json(Map.of("candidates",
-                List.of(Map.of("content", Map.of("parts", List.of(Map.of("text", text)))))));
+        return geminiSays(text, "STOP");
+    }
+
+    private String geminiSays(String text, String finishReason) throws Exception {
+        return json(Map.of("candidates", List.of(Map.of(
+                "content", Map.of("parts", List.of(Map.of("text", text))),
+                "finishReason", finishReason))));
     }
 
     private String json(Object value) throws Exception {

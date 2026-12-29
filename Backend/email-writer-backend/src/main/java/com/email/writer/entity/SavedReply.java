@@ -3,9 +3,9 @@ package com.email.writer.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 /**
  * SavedReply — stores generated replies a user chooses to save.
@@ -64,9 +64,14 @@ public class SavedReply {
     @Column(name = "summary", columnDefinition = "TEXT")
     private String summary;
 
-    @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
+
+    // Saved times are UTC, wherever the server runs. The website shows them in local time.
+    @PrePersist
+    void stampCreatedAt() {
+        createdAt = LocalDateTime.now(ZoneOffset.UTC);
+    }
 
     @Column(name = "is_favorite")
     private Boolean isFavorite = false;

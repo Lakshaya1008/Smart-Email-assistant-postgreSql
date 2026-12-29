@@ -86,7 +86,7 @@ class RateLimiter {
         estimatedTokensForRequest: estimatedTokens
       },
       timeUntilReset: {
-        minute: 60 - ((now.getTime() % 60000) / 1000),
+        minute: 60, // a request leaves the window 60 seconds after it was sent
         daily: this.getTimeUntilMidnight()
       },
       reasons: {

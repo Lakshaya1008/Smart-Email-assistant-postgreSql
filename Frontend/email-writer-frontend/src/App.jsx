@@ -19,6 +19,8 @@ function App() {
   const [currentView, setCurrentView] = useState('generator');
   const [showLogin, setShowLogin] = useState(true);
   const [statsRefreshFn, setStatsRefreshFn] = useState(null);
+  // So the generator can offer "save" again for a reply deleted under Saved Replies.
+  const [deletedIds, setDeletedIds] = useState(new Set());
 
   const handleStatsRefresh = (refreshFunction) => {
     setStatsRefreshFn(() => refreshFunction);
@@ -73,21 +75,20 @@ function App() {
     );
   }
 
-  const renderCurrentView = () => {
+  const renderOtherView = () => {
     switch (currentView) {
-      case 'generator':
-        return <EmailGenerator onReplyGenerated={refreshStats} />;
       case 'saved':
         return (
             <SavedReplies
                 onReplyUpdated={refreshStats}
+                onReplyDeleted={(id) => setDeletedIds(prev => new Set([...prev, id]))}
                 onViewChange={setCurrentView}
             />
         );
       case 'statistics':
         return <Statistics />;
       default:
-        return <EmailGenerator onReplyGenerated={refreshStats} />;
+        return null;
     }
   };
 
@@ -98,7 +99,11 @@ function App() {
             onViewChange={setCurrentView}
             onStatsRefresh={handleStatsRefresh}
         >
-          {renderCurrentView()}
+          {/* Stays mounted, so generated replies survive a visit to another screen. */}
+          <div hidden={currentView !== 'generator'}>
+            <EmailGenerator onReplyGenerated={refreshStats} deletedIds={deletedIds} />
+          </div>
+          {renderOtherView()}
         </Layout>
 
         {notification && <Notification {...notification} />}

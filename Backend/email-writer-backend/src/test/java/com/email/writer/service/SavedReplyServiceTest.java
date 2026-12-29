@@ -187,7 +187,7 @@ class SavedReplyServiceTest {
         testReply.setSummary(longSummary);
         when(repo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(List.of(testReply));
 
-        assertThat(service.exportUserRepliesToCsv(1L)).contains(longReply).contains(longSummary);
+        assertThat(service.exportUserRepliesToCsv(1L, java.time.ZoneOffset.UTC)).contains(longReply).contains(longSummary);
     }
 
     @Test
@@ -199,7 +199,7 @@ class SavedReplyServiceTest {
         testReply.setTone("-2");
         when(repo.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(List.of(testReply));
 
-        assertThat(service.exportUserRepliesToCsv(1L))
+        assertThat(service.exportUserRepliesToCsv(1L, java.time.ZoneOffset.UTC))
                 .contains("\"'=HYPERLINK(\"\"http://example.com\"\")\"")
                 .contains(",'+1,")
                 .contains(",'@SUM(A1)")

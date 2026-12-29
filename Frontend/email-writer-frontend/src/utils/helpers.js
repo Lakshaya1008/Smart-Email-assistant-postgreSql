@@ -34,9 +34,17 @@ export const formatName = (firstName, lastName) => {
 };
 
 // Date Helpers
+
+// The server's times are UTC but don't say so. Without the Z the browser would read them as local.
+const fromServer = (date) => new Date(
+  typeof date === 'string' && date.includes('T') && !/(Z|[+-]\d\d:?\d\d)$/.test(date) ? `${date}Z` : date
+);
+
+export const viewerTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 export const formatDate = (date) => {
   if (!date) return '';
-  const d = new Date(date);
+  const d = fromServer(date);
   return d.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -46,7 +54,7 @@ export const formatDate = (date) => {
 
 export const formatDateTime = (date) => {
   if (!date) return '';
-  const d = new Date(date);
+  const d = fromServer(date);
   return d.toLocaleString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -60,7 +68,7 @@ export const getRelativeTime = (date) => {
   if (!date) return '';
   
   const now = new Date();
-  const target = new Date(date);
+  const target = fromServer(date);
   const diff = now - target;
   
   const minutes = Math.floor(diff / (1000 * 60));
@@ -126,19 +134,6 @@ export const pick = (obj, keys) => {
     }
     return result;
   }, {});
-};
-
-// Debounce Function
-export const debounce = (func, wait) => {
-  let timeout;
-  return function executedFunction(...args) {
-    const later = () => {
-      clearTimeout(timeout);
-      func(...args);
-    };
-    clearTimeout(timeout);
-    timeout = setTimeout(later, wait);
-  };
 };
 
 // Throttle Function

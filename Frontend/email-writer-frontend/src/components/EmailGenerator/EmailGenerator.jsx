@@ -6,7 +6,7 @@ import { useNotification } from '../../hooks/useNotification';
 import LoadingSpinner from '../Common/LoadingSpinner';
 import './EmailGenerator.css';
 
-const EmailGenerator = ({ onReplyGenerated }) => {
+const EmailGenerator = ({ onReplyGenerated, deletedIds }) => {
   const { showError, showSuccess } = useNotification();
   const [loading, setLoading] = useState(false);
   const [replies, setReplies] = useState(null);
@@ -107,6 +107,7 @@ const EmailGenerator = ({ onReplyGenerated }) => {
                     canRegenerate={!!lastRequest}
                     loading={loading}
                     onReplySaved={onReplyGenerated}
+                    deletedIds={deletedIds}
                 />
               </div>
           )}

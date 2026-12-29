@@ -6,11 +6,11 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.Collections;
 
@@ -48,9 +48,14 @@ public class User implements UserDetails {
     @Column(name = "last_name")
     private String lastName;
 
-    @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
+
+    // Saved times are UTC, wherever the server runs. The website shows them in local time.
+    @PrePersist
+    void stampCreatedAt() {
+        createdAt = LocalDateTime.now(ZoneOffset.UTC);
+    }
 
     @Column(name = "is_active")
     private Boolean isActive = true;

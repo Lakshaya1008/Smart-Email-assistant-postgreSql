@@ -1,8 +1,8 @@
 # 📧 Smart Email Assistant  
 
-[![Java](https://img.shields.io/badge/Java-24-red?logo=java)](https://www.oracle.com/java/)  
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.5-brightgreen?logo=springboot)](https://spring.io/projects/spring-boot)  
-[![React](https://img.shields.io/badge/React-18-blue?logo=react)](https://reactjs.org/)  
+[![Java](https://img.shields.io/badge/Java-25-red?logo=java)](https://www.oracle.com/java/)  
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen?logo=springboot)](https://spring.io/projects/spring-boot)  
+[![React](https://img.shields.io/badge/React-19-blue?logo=react)](https://reactjs.org/)  
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-DB-blue?logo=postgresql)](https://www.postgresql.org/)  
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)  
 
@@ -10,17 +10,12 @@ An **AI-powered email assistant** that helps you **write, summarize, and customi
 
 ---
 
-## 🔗 Live Demo  
-
-🌍 **Frontend App**: [Smart Email Assistant (Deployed)](https://frontend-page-adkl.onrender.com/)  
-
----
-
 ## ✨ Features  
 
 - 🤖 AI-Powered Reply Generation – Smart suggestions for professional and casual emails  
 - 📝 Email Summarization – Quickly condense long emails into short summaries  
-- 🎭 Tone Selection – Choose between Formal, Casual, or Friendly  
+- 🎭 Tone Selection – Six tones, from professional to casual  
+- 🌍 Five reply languages  
 - 📋 Copy-to-Clipboard – One-click copy for generated responses  
 - 💾 Saved Replies – Save, manage, and reuse frequently used email responses  
 - ❤️ Favorites – Mark important replies as favorites for quick access  
@@ -34,36 +29,52 @@ An **AI-powered email assistant** that helps you **write, summarize, and customi
 ## 🛠 Tech Stack  
 
 ### Backend  
-- Java 24  
-- Spring Boot 3.5.5 (WebFlux, Security, Lombok)  
-- **PostgreSQL** (Render Cloud Database)  
+- Java 25, Spring Boot 4.2 (Web MVC, Security, Data JPA)  
+- PostgreSQL, with Flyway migrations  
 - JWT Authentication  
+- Google Gemini (`gemini-3.8-flash`)  
 - Maven  
 
 ### Frontend  
-- React 18  
-- Axios for API calls  
-- CSS (custom styling)  
+- React 19, built with Vite  
+- Plain CSS  
 
 ---
 
 ## 🚀 Getting Started  
 
+You need Java 25, Node 22.22 or newer and PostgreSQL.
+
 ### Backend Setup  
+
+Set the variables listed in `local-secrets.env.example` in your shell, then:
 
 ```bash
 cd Backend/email-writer-backend
-mvn spring-boot:run
-# Runs on http://localhost:8081
+./mvnw spring-boot:run
+# Runs on http://localhost:8081 when SPRING_PROFILES_ACTIVE=dev
 ```
+
+Or run the database and backend with `docker compose up` (port 8080). The website calls 8081 by default,
+so with Docker set `REACT_APP_API_URL=http://localhost:8080` before `npm start`.
 
 ### Frontend Setup  
 
 ```bash
-cd Frontend
+cd Frontend/email-writer-frontend
 npm install
 npm start
-# Runs on http://localhost:3000
+# Runs on http://localhost:3000 and calls the backend on 8081
+```
+
+### Tests  
+
+The backend tests need an empty database `emailwriter_test` with user and password `emailwriter`
+(or set `TEST_DB_URL`, `TEST_DB_USERNAME`, `TEST_DB_PASSWORD`).
+
+```bash
+cd Backend/email-writer-backend && ./mvnw test
+cd Frontend/email-writer-frontend && npm test
 ```
 
 ---
@@ -72,12 +83,16 @@ npm start
 
 - **Platform**: [Render](https://render.com/)  
 - **Database**: PostgreSQL (Managed instance on Render)  
-- **Environment Variables**:  
-  - DB_URL  
-  - DB_USERNAME  
-  - DB_PASSWORD  
-  - JWT_SECRET  
-  - GEMINI_API_KEY  
+- **Backend variables**:  
+  - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`  
+  - `JWT_SECRET` (at least 64 characters)  
+  - `GEMINI_API_URL` = `https://generativelanguage.googleapis.com/v1beta`  
+  - `GEMINI_API_ENDPOINT` = `/models/gemini-3.8-flash:generateContent`  
+  - `GEMINI_API_KEY`  
+  - `CORS_ALLOWED_ORIGINS` = the frontend's address  
+  - `GEMINI_DAILY_LIMIT` (optional, AI requests a day for all users, default 500)  
+  - `FORWARD_HEADERS_STRATEGY` (optional). Sign-in limits are per client address, so check on your host that the app sees real addresses.  
+- **Frontend variable**: `REACT_APP_API_URL` = the backend's address  
 
 ---
 
@@ -99,15 +114,6 @@ npm start
 
 ### 🔹 Email Input  
 ![Email Input](./assets/screenshots/email-input.png)  
-
----
-
-## 📌 Roadmap  
-
-- ✅ JWT-based Authentication (Login/Register)  
-- ✅ PostgreSQL Database Integration  
-- 🔲 Multiple reply options + history   
-- 🔲 Multi-language support  
 
 ---
 

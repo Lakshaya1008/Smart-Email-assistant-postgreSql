@@ -1,9 +1,12 @@
 package com.email.writer.dto;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+
+import java.nio.charset.StandardCharsets;
 
 /**
  * DTO for registration.
@@ -39,6 +42,12 @@ public class RegisterRequest {
     @NotBlank(message = "Password is required")
     @Size(min = 6, max = 72, message = "Password must be 6 to 72 characters")
     private String password;
+
+    /** The password hash takes at most 72 bytes; other alphabets use several bytes a letter. */
+    @AssertTrue(message = "Password is too long")
+    public boolean isPasswordShortEnough() {
+        return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;
+    }
 
     /**
      * First name (optional)

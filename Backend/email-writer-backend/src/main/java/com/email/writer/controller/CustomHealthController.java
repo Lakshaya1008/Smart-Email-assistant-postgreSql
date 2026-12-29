@@ -1,9 +1,9 @@
 package com.email.writer.controller;
 
-import org.springframework.boot.actuate.health.CompositeHealth;
-import org.springframework.boot.actuate.health.HealthComponent;
-import org.springframework.boot.actuate.health.HealthEndpoint;
-import org.springframework.boot.actuate.health.Status;
+import org.springframework.boot.health.actuate.endpoint.CompositeHealthDescriptor;
+import org.springframework.boot.health.actuate.endpoint.HealthDescriptor;
+import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
+import org.springframework.boot.health.contributor.Status;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,10 +44,10 @@ public class CustomHealthController {
 
     @GetMapping("/custom-health")
     public ResponseEntity<Map<String, Object>> health() {
-        HealthComponent health = healthEndpoint.health();
+        HealthDescriptor health = healthEndpoint.health();
 
         Map<String, String> services = new LinkedHashMap<>();
-        if (health instanceof CompositeHealth composite && composite.getComponents() != null) {
+        if (health instanceof CompositeHealthDescriptor composite && composite.getComponents() != null) {
             composite.getComponents().forEach((name, component) -> services.put(
                     // Map actuator internal names to readable keys
                     name.equalsIgnoreCase("db") ? "database" : name,

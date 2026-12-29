@@ -1,11 +1,11 @@
 package com.email.writer;
 
 import com.email.writer.security.JwtUtil;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.http.MediaType;
@@ -28,16 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {
-        "spring.datasource.url=${TEST_DB_URL:jdbc:postgresql://localhost:5432/emailwriter_test}",
-        "spring.datasource.username=${TEST_DB_USERNAME:emailwriter}",
-        "spring.datasource.password=${TEST_DB_PASSWORD:emailwriter}",
-        "gemini.api.url=http://gemini.test",
-        "gemini.api.endpoint=/generate",
-        "gemini.api.key=test-key",
-        "jwt.secret=test-only-jwt-secret-that-is-long-enough-for-hs512-signing-0123456789",
-        "app.limits.gemini-per-day=3"
-})
+@SpringBootTest(properties = "app.limits.gemini-per-day=3")
 @AutoConfigureMockMvc
 class SignInAndLimitTest {
 
@@ -87,7 +78,7 @@ class SignInAndLimitTest {
         String body = login(account.name, "secret123")
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        history(mapper.readTree(body).get("token").asText()).andExpect(status().isOk());
+        history(mapper.readTree(body).get("token").asString()).andExpect(status().isOk());
     }
 
     @Test
@@ -120,7 +111,7 @@ class SignInAndLimitTest {
         MockRestServiceServer gemini = MockRestServiceServer.createServer(restTemplate);
         gemini.expect(ExpectedCount.manyTimes(), anything()).andRespond(withSuccess(
                 mapper.writeValueAsString(Map.of("candidates", java.util.List.of(Map.of("content", Map.of("parts",
-                        java.util.List.of(Map.of("text", "REPLY 1: a\nREPLY 2: b\nREPLY 3: c"))))))),
+                        java.util.List.of(Map.of("text", "REPLY 1: a\nREPLY 2: b\nREPLY 3: c"))), "finishReason", "STOP")))),
                 MediaType.APPLICATION_JSON));
 
         for (int i = 0; i < 3; i++) {
@@ -147,7 +138,7 @@ class SignInAndLimitTest {
         String name = "u" + UUID.randomUUID().toString().substring(0, 12);
         String body = signUp(name).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        return new Account(name, mapper.readTree(body).get("token").asText());
+        return new Account(name, mapper.readTree(body).get("token").asString());
     }
 
     private ResultActions signUp(String name) throws Exception {

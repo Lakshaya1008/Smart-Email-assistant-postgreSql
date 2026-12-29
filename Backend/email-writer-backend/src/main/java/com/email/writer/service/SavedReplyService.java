@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
@@ -81,24 +83,25 @@ public class SavedReplyService {
         return repo.findByUserIdOrderByCreatedAtDesc(userId, PageRequest.of(page, size));
     }
 
+    /**
+     * Saved replies matching every given filter. The picked days are days in the viewer's zone;
+     * saved times are UTC.
+     */
     @Transactional(readOnly = true)
-    public List<SavedReply> getUserRepliesFiltered(Long userId, String tone,
-                                                   LocalDate fromDate, LocalDate toDate) {
-        log.debug("Filtering replies for user {} tone='{}' from={} to={}",
-                userId, tone, fromDate, toDate);
+    public List<SavedReply> findUserReplies(Long userId, String search, String tone,
+                                            LocalDate fromDate, LocalDate toDate, ZoneId zone,
+                                            boolean favoritesOnly) {
+        log.debug("Filtering replies for user {} term='{}' tone='{}' from={} to={} zone={} favorites={}",
+                userId, search, tone, fromDate, toDate, zone, favoritesOnly);
         // Both picked days count in full: from 00:00 of the first to the end of the last.
-        LocalDateTime from = (fromDate != null ? fromDate : EARLIEST).atStartOfDay();
-        LocalDateTime before = (toDate != null ? toDate.plusDays(1) : LATEST).atStartOfDay();
-        return repo.findByUserIdWithFilters(userId, tone != null ? tone : "", from, before);
+        LocalDateTime from = startOfDayInUtc(fromDate != null ? fromDate : EARLIEST, zone);
+        LocalDateTime before = startOfDayInUtc(toDate != null ? toDate.plusDays(1) : LATEST, zone);
+        return repo.findByUserIdWithFilters(userId, search, tone != null ? tone : "", from, before,
+                favoritesOnly);
     }
 
-    @Transactional(readOnly = true)
-    public List<SavedReply> searchUserReplies(Long userId, String searchTerm, String tone) {
-        log.debug("Searching replies for user {} term='{}' tone='{}'", userId, searchTerm, tone);
-        if (tone != null && !tone.isBlank()) {
-            return repo.findByUserIdAndSearchTermAndTone(userId, searchTerm, tone);
-        }
-        return repo.findByUserIdAndSearchTerm(userId, searchTerm);
+    private static LocalDateTime startOfDayInUtc(LocalDate day, ZoneId zone) {
+        return LocalDateTime.ofInstant(day.atStartOfDay(zone).toInstant(), ZoneOffset.UTC);
     }
 
     @Transactional(readOnly = true)
@@ -163,7 +166,7 @@ public class SavedReplyService {
         stats.put("favoriteReplies", (int) favoriteCount);
 
         // Recent activity (last 30 days) — single COUNT query
-        LocalDateTime thirtyDaysAgo = LocalDateTime.now().minusDays(30);
+        LocalDateTime thirtyDaysAgo = LocalDateTime.now(ZoneOffset.UTC).minusDays(30);
         long recentReplies = repo.countByUserIdAndCreatedAtAfter(userId, thirtyDaysAgo);
         stats.put("recentActivity", (int) recentReplies);
 
@@ -193,7 +196,7 @@ public class SavedReplyService {
     }
 
     @Transactional(readOnly = true)
-    public String exportUserRepliesToCsv(Long userId) {
+    public String exportUserRepliesToCsv(Long userId, ZoneId zone) {
         List<SavedReply> replies = repo.findByUserIdOrderByCreatedAtDesc(userId);
 
         StringBuilder csv = new StringBuilder();
@@ -206,7 +209,7 @@ public class SavedReplyService {
             csv.append(escapeCsv(reply.getEmailSubject())).append(",");
             csv.append(escapeCsv(reply.getTone())).append(",");
             csv.append(escapeCsv(reply.getLanguage())).append(",");
-            csv.append(reply.getCreatedAt().format(formatter)).append(",");
+            csv.append(reply.getCreatedAt().atOffset(ZoneOffset.UTC).atZoneSameInstant(zone).format(formatter)).append(",");
             csv.append(Boolean.TRUE.equals(reply.getIsFavorite())).append(",");
             csv.append(escapeCsv(reply.getSummary())).append(",");
             csv.append(escapeCsv(reply.getReplyText())).append("\n");

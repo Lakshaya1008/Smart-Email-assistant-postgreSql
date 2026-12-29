@@ -2,8 +2,9 @@ package com.email.writer.service;
 
 import com.email.writer.dto.EmailRequest;
 import com.email.writer.exception.ReplyGenerationException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +28,10 @@ import java.util.*;
 @Service
 @Slf4j
 public class EmailGeneratorService {
+
+    // Gemini 3 has retired temperature, topP and topK. Its thinking also uses up
+    // output tokens, so a small cap would cut the replies off.
+    private static final Map<String, Object> GENERATION_CONFIG = Map.of("maxOutputTokens", 8192);
 
     private final RestTemplate restTemplate;
     private final ObjectMapper mapper = new ObjectMapper();
@@ -53,12 +58,7 @@ public class EmailGeneratorService {
 
         Map<String, Object> requestBody = Map.of(
                 "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
-                "generationConfig", Map.of(
-                        "temperature",     regenerate ? 0.9 : 0.75,
-                        "maxOutputTokens", 2048,
-                        "topP",            0.95,
-                        "topK",            40
-                )
+                "generationConfig", GENERATION_CONFIG
         );
 
         String raw = callGemini(requestBody);
@@ -72,18 +72,13 @@ public class EmailGeneratorService {
 
         Map<String, Object> requestBody = Map.of(
                 "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
-                "generationConfig", Map.of(
-                        "temperature",     0.7,
-                        "maxOutputTokens", 1024,
-                        "topP",            0.8,
-                        "topK",            40
-                )
+                "generationConfig", GENERATION_CONFIG
         );
 
         String raw = callGemini(requestBody);
         String response = extractResponseContent(raw);
 
-        String[] parts = response.split("(?i)Reply:");
+        String[] parts = response.split("(?i)Reply:", 2);
         if (parts.length < 2 || parts[1].isBlank()) {
             throw new ReplyGenerationException();
         }
@@ -201,23 +196,23 @@ public class EmailGeneratorService {
         return Map.of("replies", replies, "summary", summary);
     }
 
+    /** The text of Gemini's answer. Only a finished answer counts. */
     private String extractResponseContent(String raw) {
-        if (raw == null || raw.isBlank()) return "";
+        JsonNode candidate;
         try {
-            JsonNode root = mapper.readTree(raw);
-            if (root.has("candidates")) {
-                JsonNode parts = root.path("candidates").get(0)
-                        .path("content").path("parts");
-                if (parts.isArray() && parts.size() > 0) {
-                    JsonNode textNode = parts.get(0).path("text");
-                    if (!textNode.isMissingNode()) return textNode.asText().trim();
-                }
-            }
-            return root.has("output") ? root.path("output").asText().trim() : raw;
-        } catch (Exception ex) {
-            log.warn("Unable to parse Gemini JSON response, using raw string");
-            return raw;
+            candidate = mapper.readTree(raw == null ? "" : raw).path("candidates").path(0);
+        } catch (JacksonException ex) {
+            throw new ReplyGenerationException(ex);
         }
+        // Anything but STOP means the answer was cut off or blocked.
+        String finishReason = candidate.path("finishReason").asString("");
+        if (!"STOP".equals(finishReason)) {
+            log.warn("Gemini did not finish its answer, finishReason='{}'", finishReason);
+            throw new ReplyGenerationException();
+        }
+        String text = candidate.path("content").path("parts").path(0).path("text").asString("");
+        // "**Reply 1:**" and "**Reply 1**:" mean the same as "Reply 1:".
+        return text.replaceAll("(?im)^[ \\t]*\\*\\*[ \\t]*(summary|reply(?:[ \\t]*[123])?)[ \\t]*(?::[ \\t]*\\*\\*|\\*\\*[ \\t]*:)", "$1:").trim();
     }
 
     private String resolveLanguage(String language) {
