@@ -1,10 +1,8 @@
 import React, { useImperativeHandle, useState, useEffect } from 'react';
 import { EMAIL_TONES, LANGUAGE_OPTIONS } from '../../utils/constants';
 import { rateLimiter } from '../../utils/rateLimiter';
-import LoadingSpinner from '../Common/LoadingSpinner';
-import './EmailGenerator.css';
 
-const EmailForm = ({ ref, onGenerate, loading }) => {
+const EmailForm = ({ ref, onFindAsks, onGenerate, loading }) => {
   const [formData, setFormData] = useState({
     subject: '',
     emailContent: '',
@@ -63,13 +61,7 @@ const EmailForm = ({ ref, onGenerate, loading }) => {
     language:     formData.language
   });
 
-  // Regenerate asks for the form as it is now. Null means something is missing, and the form says what.
-  useImperativeHandle(ref, () => ({
-    read: () => (validateForm() ? currentRequest() : null)
-  }));
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const send = (action) => {
     if (!validateForm()) return;
 
     // Rate limit check happens once here at submit time — correct placement
@@ -78,7 +70,18 @@ const EmailForm = ({ ref, onGenerate, loading }) => {
     if (!canRequest.canProceed) return;
 
     rateLimiter.recordRequest(formData.emailContent, formData.subject);
-    onGenerate(currentRequest());
+    action(currentRequest());
+  };
+
+  // Regenerate asks for the form as it is now. Null means something is missing, and the form says what.
+  useImperativeHandle(ref, () => ({
+    read: () => (validateForm() ? currentRequest() : null),
+    generate: () => send(onGenerate)
+  }));
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    send(onFindAsks);
   };
 
   const handleClear = () => {
@@ -109,17 +112,15 @@ const EmailForm = ({ ref, onGenerate, loading }) => {
       <div className="email-form-container">
         <div className="form-header">
           <h2 className="form-title">
-            <i className="fas fa-envelope"></i>
-            Original Email
+            The email you got
           </h2>
           <p className="form-description">
-            Paste the email you want to respond to, and we'll generate multiple reply options.
+            Paste it in. Answermark marks each thing it asks, and your answers write the reply.
           </p>
         </div>
 
         {warning && (
             <div className={`rate-limit-warning ${warning.type}`}>
-              <i className={`fas ${warning.type === 'error' ? 'fa-exclamation-circle' : 'fa-exclamation-triangle'}`}></i>
               <span>{warning.message}</span>
             </div>
         )}
@@ -159,7 +160,6 @@ const EmailForm = ({ ref, onGenerate, loading }) => {
             />
             {errors.emailContent && <div className="form-error">{errors.emailContent}</div>}
             <div className="form-hint">
-              <i className="fas fa-info-circle"></i>
               Keep content under 2000 characters
             </div>
           </div>
@@ -203,8 +203,11 @@ const EmailForm = ({ ref, onGenerate, loading }) => {
 
           <div className="form-actions">
             <button type="button" onClick={handleClear} className="btn btn-secondary" disabled={loading}>
-              <i className="fas fa-eraser"></i>
               Clear
+            </button>
+
+            <button type="button" onClick={() => send(onGenerate)} className="btn btn-secondary" disabled={!canSubmit}>
+              Generate Replies
             </button>
 
             <button
@@ -213,11 +216,7 @@ const EmailForm = ({ ref, onGenerate, loading }) => {
                 disabled={!canSubmit}
                 title={!canSubmit && rateLimitStatus ? warning?.message : ''}
             >
-              {loading ? (
-                  <><LoadingSpinner size="small" />Generating...</>
-              ) : (
-                  <><i className="fas fa-magic"></i>Generate Replies</>
-              )}
+              Show what it asks
             </button>
           </div>
         </form>

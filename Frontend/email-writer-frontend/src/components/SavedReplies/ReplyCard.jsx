@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { formatDateTime, truncateText, copyToClipboard } from '../../utils/helpers';
 import { useNotification } from '../../hooks/useNotification';
 import Modal from '../Common/Modal';
-import './SavedReplies.css';
 
 const ReplyCard = ({ reply, onToggleFavorite, onDelete }) => {
   const { showSuccess, showError } = useNotification();
@@ -55,12 +54,10 @@ const ReplyCard = ({ reply, onToggleFavorite, onDelete }) => {
               </h3>
               <div className="reply-details">
               <span className="reply-date">
-                <i className="fas fa-calendar-alt"></i>
                 {formatDateTime(reply.createdAt)}
               </span>
                 {reply.tone && (
                     <span className="reply-tone">
-                  <i className="fas fa-comment-alt"></i>
                       {reply.tone}
                 </span>
                 )}
@@ -74,11 +71,7 @@ const ReplyCard = ({ reply, onToggleFavorite, onDelete }) => {
                   disabled={actionLoading.favorite}
                   title={reply.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
               >
-                {actionLoading.favorite ? (
-                    <i className="fas fa-spinner fa-spin"></i>
-                ) : (
-                    <i className={`fas fa-heart ${reply.isFavorite ? 'favorited' : ''}`}></i>
-                )}
+                {actionLoading.favorite ? '...' : reply.isFavorite ? 'Unfavorite' : 'Favorite'}
               </button>
 
               <button
@@ -86,7 +79,7 @@ const ReplyCard = ({ reply, onToggleFavorite, onDelete }) => {
                   className="action-btn"
                   title="Copy to clipboard"
               >
-                <i className="fas fa-copy"></i>
+                Copy
               </button>
 
               <button
@@ -94,7 +87,7 @@ const ReplyCard = ({ reply, onToggleFavorite, onDelete }) => {
                   className="action-btn"
                   title="View full reply"
               >
-                <i className="fas fa-expand"></i>
+                View
               </button>
 
               <button
@@ -102,7 +95,7 @@ const ReplyCard = ({ reply, onToggleFavorite, onDelete }) => {
                   className="action-btn danger"
                   title="Delete reply"
               >
-                <i className="fas fa-trash"></i>
+                Delete
               </button>
             </div>
           </div>
@@ -110,7 +103,6 @@ const ReplyCard = ({ reply, onToggleFavorite, onDelete }) => {
           <div className="reply-card-content">
             {reply.summary && (
                 <div className="reply-summary">
-                  <i className="fas fa-info-circle"></i>
                   <span>{truncateText(reply.summary, 100)}</span>
                 </div>
             )}
@@ -123,7 +115,6 @@ const ReplyCard = ({ reply, onToggleFavorite, onDelete }) => {
           {reply.isFavorite && (
               <div className="reply-card-footer">
                 <div className="favorite-indicator">
-                  <i className="fas fa-heart"></i>
                   <span>Favorite</span>
                 </div>
               </div>
@@ -170,7 +161,6 @@ const ReplyCard = ({ reply, onToggleFavorite, onDelete }) => {
 
                 <div className="full-reply-actions">
                   <button onClick={handleCopyReply} className="btn btn-outline">
-                    <i className="fas fa-copy"></i>
                     Copy to Clipboard
                   </button>
 
@@ -181,12 +171,10 @@ const ReplyCard = ({ reply, onToggleFavorite, onDelete }) => {
                   >
                     {actionLoading.favorite ? (
                         <>
-                          <i className="fas fa-spinner fa-spin"></i>
                           Updating...
                         </>
                     ) : (
                         <>
-                          <i className={`fas fa-heart ${reply.isFavorite ? 'favorited' : ''}`}></i>
                           {reply.isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
                         </>
                     )}
@@ -205,9 +193,6 @@ const ReplyCard = ({ reply, onToggleFavorite, onDelete }) => {
                 size="small"
             >
               <div className="delete-confirm-modal">
-                <div className="confirm-icon">
-                  <i className="fas fa-exclamation-triangle"></i>
-                </div>
 
                 <div className="confirm-content">
                   <h3>Delete this reply?</h3>
@@ -233,12 +218,10 @@ const ReplyCard = ({ reply, onToggleFavorite, onDelete }) => {
                   >
                     {actionLoading.delete ? (
                         <>
-                          <i className="fas fa-spinner fa-spin"></i>
                           Deleting...
                         </>
                     ) : (
                         <>
-                          <i className="fas fa-trash"></i>
                           Delete Reply
                         </>
                     )}

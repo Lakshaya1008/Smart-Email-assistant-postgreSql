@@ -55,6 +55,28 @@ public class EmailGeneratorController {
                 .body(result);
     }
 
+    @PostMapping("/asks")
+    public ResponseEntity<?> findAsks(
+            @Valid @RequestBody EmailRequest request,
+            Authentication authentication) {
+
+        User user = authService.getCurrentUser(authentication);
+
+        if (!limits.allowGeneration(user.getUsername())) {
+            log.warn("Rate limit exceeded for user {} on asks", user.getUsername());
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Map.of(
+                            "error",   "rate_limit_exceeded",
+                            "message", "The request limit is reached (8 per minute / 200 per day each, and a daily total for the app). Please try again later."
+                    ));
+        }
+
+        log.info("Email asks for user {}", user.getUsername());
+        return ResponseEntity.ok()
+                .header("X-RateLimit-Remaining", String.valueOf(limits.remainingGenerations(user.getUsername())))
+                .body(emailGeneratorService.findAsks(request));
+    }
+
     @PostMapping("/regenerate")
     public ResponseEntity<?> regenerateEmail(
             @Valid @RequestBody EmailRequest request,

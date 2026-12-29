@@ -3,9 +3,8 @@ import { useAuth } from '../../hooks/useAuth';
 import { useNotification } from '../../hooks/useNotification';
 import { validateUsername, validatePassword } from '../../utils/helpers';
 import LoadingSpinner from '../Common/LoadingSpinner';
-import './Auth.css';
 
-const Login = () => {
+const Login = ({ onForgot }) => {
   const { login } = useAuth();
   const { showError, showSuccess } = useNotification();
   const [formData, setFormData] = useState({
@@ -122,17 +121,19 @@ const Login = () => {
               aria-label={showPassword ? "Hide password" : "Show password"}
               tabIndex="-1"
             >
-              <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+              {showPassword ? 'Hide' : 'Show'}
             </button>
           </div>
           {errors.password && (
             <div className="form-error">{errors.password}</div>
           )}
+          <button type="button" className="btn btn-link forgot-link" onClick={onForgot}>
+            Forgot password?
+          </button>
         </div>
 
         {coldStart && (
           <div className="cold-start-message">
-            <i className="fas fa-clock"></i>
             <span>Waking up the server… After a quiet spell this can take a few minutes.</span>
           </div>
         )}

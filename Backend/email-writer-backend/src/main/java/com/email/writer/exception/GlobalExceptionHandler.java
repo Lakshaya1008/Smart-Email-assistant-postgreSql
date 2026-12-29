@@ -1,5 +1,6 @@
 package com.email.writer.exception;
 
+import com.email.writer.service.AuthService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -76,7 +77,7 @@ public class GlobalExceptionHandler {
         // These messages come from our own code and are safe to surface
         boolean isSafeUserMessage =
                 msg.contains("Username already exists") ||
-                        msg.contains("Email already exists") ||
+                        msg.equals(AuthService.SIGN_UP_REFUSED) ||
                         msg.contains("Invalid username or password") ||
                         msg.contains("User not authenticated") ||
                         msg.contains("User not found") ||

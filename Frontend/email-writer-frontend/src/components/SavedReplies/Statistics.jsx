@@ -3,7 +3,6 @@ import { replyService } from '../../services/replyService';
 import { useNotification } from '../../hooks/useNotification';
 import { useAuth } from '../../hooks/useAuth';
 import LoadingSpinner from '../Common/LoadingSpinner';
-import './SavedReplies.css';
 
 const Statistics = () => {
   const { user } = useAuth();
@@ -47,8 +46,7 @@ const Statistics = () => {
           <LoadingSpinner size="large" text="Loading statistics..." />
           {coldStart && (
               <div className="cold-start-message" style={{ marginTop: '1rem' }}>
-                <i className="fas fa-clock"></i>
-                <span>Waking up the server… This may take a few seconds.</span>
+                <span>Still working. After a quiet spell the server can take a few minutes to wake up.</span>
               </div>
           )}
         </div>
@@ -59,11 +57,9 @@ const Statistics = () => {
     return (
         <div className="statistics-error">
           <div className="error-content">
-            <i className="fas fa-exclamation-triangle"></i>
             <h3>Failed to Load Statistics</h3>
             <p>We couldn't load your statistics right now. Please try again.</p>
             <button onClick={loadStatistics} className="btn btn-primary">
-              <i className="fas fa-sync-alt"></i>
               Retry
             </button>
           </div>
@@ -76,7 +72,6 @@ const Statistics = () => {
         <div className="statistics-header">
           <div className="header-content">
             <h1 className="page-title">
-              <i className="fas fa-chart-bar"></i>
               Statistics
             </h1>
             <p className="page-description">
@@ -90,7 +85,6 @@ const Statistics = () => {
                 className="btn btn-outline btn-small"
                 title="Refresh statistics"
             >
-              <i className="fas fa-sync-alt"></i>
               Refresh
             </button>
           </div>
@@ -100,7 +94,6 @@ const Statistics = () => {
           {/* Overview Cards */}
           <div className="stats-overview">
             <div className="stat-card primary">
-              <div className="stat-icon"><i className="fas fa-reply-all"></i></div>
               <div className="stat-content">
                 <div className="stat-value">{stats.totalReplies || 0}</div>
                 <div className="stat-label">Total Replies</div>
@@ -109,7 +102,6 @@ const Statistics = () => {
             </div>
 
             <div className="stat-card success">
-              <div className="stat-icon"><i className="fas fa-heart"></i></div>
               <div className="stat-content">
                 <div className="stat-value">{stats.favoriteReplies || 0}</div>
                 <div className="stat-label">Favorites</div>
@@ -118,7 +110,6 @@ const Statistics = () => {
             </div>
 
             <div className="stat-card info">
-              <div className="stat-icon"><i className="fas fa-calendar-week"></i></div>
               <div className="stat-content">
                 <div className="stat-value">{stats.recentActivity || 0}</div>
                 <div className="stat-label">Recent Activity</div>
@@ -127,7 +118,6 @@ const Statistics = () => {
             </div>
 
             <div className="stat-card warning">
-              <div className="stat-icon"><i className="fas fa-percentage"></i></div>
               <div className="stat-content">
                 <div className="stat-value">
                   {formatPercentage(stats.favoriteReplies || 0, stats.totalReplies || 1)}
@@ -143,7 +133,6 @@ const Statistics = () => {
             <div className="stats-section">
               <div className="section-header">
                 <h2 className="section-title">
-                  <i className="fas fa-comment-alt"></i>
                   Tone Distribution
                 </h2>
                 <p className="section-description">Breakdown of reply tones you've used</p>
@@ -172,7 +161,6 @@ const Statistics = () => {
                     ))
                 ) : (
                     <div className="no-data">
-                      <i className="fas fa-chart-pie"></i>
                       <p>No tone data available yet</p>
                     </div>
                 )}
@@ -183,7 +171,6 @@ const Statistics = () => {
             <div className="stats-section">
               <div className="section-header">
                 <h2 className="section-title">
-                  <i className="fas fa-envelope"></i>
                   Most Common Subjects
                 </h2>
                 <p className="section-description">Email subjects you've responded to most frequently</p>
@@ -208,7 +195,6 @@ const Statistics = () => {
                     </div>
                 ) : (
                     <div className="no-data">
-                      <i className="fas fa-list"></i>
                       <p>No subject data available yet</p>
                     </div>
                 )}
@@ -222,7 +208,6 @@ const Statistics = () => {
             <div className="stats-section">
               <div className="section-header">
                 <h2 className="section-title">
-                  <i className="fas fa-user"></i>
                   Profile Information
                 </h2>
                 <p className="section-description">Your account details and preferences</p>

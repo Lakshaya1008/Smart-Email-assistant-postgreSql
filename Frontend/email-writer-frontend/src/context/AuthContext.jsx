@@ -139,12 +139,17 @@ export const AuthProvider = ({ children }) => {
     return response;
   };
 
-  const logout = () => {
-    authService.logout();    // reads the token now, before it is removed below
+  // Drops the sign-in from this browser only, for when the server has already ended it.
+  const forgetSignIn = () => {
     clearLogoutTimer();      // cancel any pending auto-logout
     removeStoredToken();
     removeStoredUser();      // was missing before — clears persisted user data
     setUser(null);
+  };
+
+  const logout = () => {
+    authService.logout();    // reads the token now, before it is removed below
+    forgetSignIn();
   };
 
   // ── Context value ──────────────────────────────────────────────────────
@@ -154,6 +159,7 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    forgetSignIn,
     loading,
     isAuthenticated: !!user
   };

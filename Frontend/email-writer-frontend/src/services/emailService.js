@@ -2,6 +2,15 @@ import { apiService } from './api';
 import { API_ENDPOINTS } from '../utils/constants';
 
 class EmailService {
+  // What the email asks, with a few ways to answer each ask
+  async findAsks(emailData) {
+    try {
+      return await apiService.post(API_ENDPOINTS.EMAIL.ASKS, emailData);
+    } catch (error) {
+      throw new Error(error.data?.details || error.message || 'Failed to read the email');
+    }
+  }
+
   // Generate multiple email replies
   async generateReplies(emailData) {
     try {

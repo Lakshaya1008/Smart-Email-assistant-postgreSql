@@ -6,9 +6,8 @@ import SearchBar from './SearchBar';
 import FilterPanel from './FilterPanel';
 import ReplyCard from './ReplyCard';
 import LoadingSpinner from '../Common/LoadingSpinner';
-import './SavedReplies.css';
 
-const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
+const SavedReplies = ({ onReplyDeleted, onViewChange }) => {
   const { showError, showSuccess } = useNotification();
   const [replies, setReplies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -139,7 +138,6 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
       ));
       // A reply that is no longer a favorite leaves the favorites list and its count.
       if (filtersRef.current.showFavoritesOnly) loadReplies(pageRef.current);
-      if (onReplyUpdated) onReplyUpdated();
       showSuccess(response.message);
     } catch (error) {
       showError(error.message);
@@ -153,7 +151,6 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
       // Reload, so the count and the pages stay right.
       const emptiedPage = replies.length === 1 && pagination.currentPage > 0;
       loadReplies(emptiedPage ? pagination.currentPage - 1 : pagination.currentPage);
-      if (onReplyUpdated) onReplyUpdated();
       showSuccess('Reply deleted successfully');
     } catch (error) {
       showError(error.message);
@@ -195,7 +192,6 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
         <div className="saved-replies-header">
           <div className="header-title-section">
             <h1 className="page-title">
-              <i className="fas fa-bookmark"></i>
               Saved Replies
             </h1>
             <p className="page-description">
@@ -217,7 +213,6 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
                   </>
               ) : (
                   <>
-                    <i className="fas fa-download"></i>
                     Export
                   </>
               )}
@@ -254,7 +249,6 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
                       onClick={() => setSearchQuery('')}
                       className="btn btn-ghost btn-small"
                   >
-                    <i className="fas fa-times"></i>
                     Clear Search
                   </button>
               )}
@@ -265,19 +259,16 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
                   <LoadingSpinner size="large" text="Loading saved replies..." />
                   {coldStart && (
                       <div className="cold-start-message">
-                        <i className="fas fa-clock"></i>
-                        <span>Waking up the server… This may take a few seconds.</span>
+                        <span>Still working. After a quiet spell the server can take a few minutes to wake up.</span>
                       </div>
                   )}
                 </div>
             ) : loadError ? (
                 <div className="replies-empty">
                   <div className="empty-state" role="alert">
-                    <i className="fas fa-exclamation-triangle empty-icon"></i>
                     <h3>Could not load replies</h3>
                     <p>{loadError}</p>
                     <button className="btn btn-primary" onClick={() => loadReplies(pageRef.current)}>
-                      <i className="fas fa-redo"></i>
                       Retry
                     </button>
                   </div>
@@ -307,7 +298,6 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
                               disabled={pagination.currentPage === 0}
                               className="btn btn-ghost btn-small"
                           >
-                            <i className="fas fa-chevron-left"></i>
                             Previous
                           </button>
 
@@ -321,7 +311,6 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
                               className="btn btn-ghost btn-small"
                           >
                             Next
-                            <i className="fas fa-chevron-right"></i>
                           </button>
                         </div>
                       </div>
@@ -330,7 +319,6 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
             ) : (
                 <div className="replies-empty">
                   <div className="empty-state">
-                    <i className="fas fa-bookmark empty-icon"></i>
                     <h3>{filtered && currentView !== 'search' ? 'Nothing matches' : 'No Saved Replies'}</h3>
                     <p>
                       {currentView === 'search'
@@ -347,7 +335,6 @@ const SavedReplies = ({ onReplyUpdated, onReplyDeleted, onViewChange }) => {
                             className="btn btn-primary"
                             onClick={() => onViewChange && onViewChange('generator')}
                         >
-                          <i className="fas fa-magic"></i>
                           Generate Replies
                         </button>
                     )}

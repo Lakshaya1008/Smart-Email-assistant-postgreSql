@@ -15,6 +15,9 @@ import org.springframework.web.client.RestTemplate;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Calls the Gemini API to generate email replies.
@@ -33,6 +36,12 @@ public class EmailGeneratorService {
     // Gemini 3 has retired temperature, topP and topK. Its thinking also uses up
     // output tokens, so a small cap would cut the replies off.
     private static final Map<String, Object> GENERATION_CONFIG = Map.of("maxOutputTokens", 8192);
+
+    // The asks come back as JSON, so the website can show each one with its own answers.
+    private static final Map<String, Object> JSON_CONFIG =
+            Map.of("maxOutputTokens", 8192, "responseMimeType", "application/json");
+    private static final int MAX_ASKS = 6;
+    private static final int MAX_OPTIONS = 3;
 
     // A busy model (503) is tried again a few seconds apart, then the lighter model once.
     // A used-up quota (429) does not come back in seconds, so it goes straight to the lighter model.
@@ -80,6 +89,19 @@ public class EmailGeneratorService {
 
         String raw = callGemini(requestBody);
         return parseMultipleRepliesResponse(raw);
+    }
+
+    /** What the email asks: each ask with its place in the email and a few ways to answer it. */
+    public Map<String, Object> findAsks(EmailRequest request) {
+        final String language = resolveLanguage(request.getLanguage());
+
+        Map<String, Object> requestBody = Map.of(
+                "contents", List.of(Map.of("parts", List.of(Map.of("text", buildAsksPrompt(request, language))))),
+                "generationConfig", JSON_CONFIG
+        );
+
+        String raw = callGemini(requestBody);
+        return parseAsksResponse(raw, Objects.toString(request.getEmailContent(), ""));
     }
 
     /** Generate a single email reply with summary (backwards-compat). */
@@ -203,6 +225,25 @@ public class EmailGeneratorService {
         return prompt + "\nRULES:\n" + factRules(request);
     }
 
+    private String buildAsksPrompt(EmailRequest request, String language) {
+        String tone = request.getTone() == null || request.getTone().isBlank() ? "professional" : request.getTone();
+        return "You help a user answer an email. Find each thing the email asks the reader to answer or decide.\n\n"
+                + quotedEmail(request) + "\n"
+                + "Answer with JSON only, in exactly this shape:\n"
+                + "{\"summary\": \"1-2 sentences\", \"greeting\": \"Hi <sender's name>,\", \"signoff\": \"Thanks,\", "
+                + "\"asks\": [{\"quote\": \"...\", \"question\": \"...\", "
+                + "\"options\": [{\"label\": \"...\", \"sentence\": \"...\"}]}]}\n\n"
+                + "RULES:\n"
+                + "- \"quote\" is the words of the ask copied exactly from the email content\n"
+                + "- \"question\" is a short question to the user in English, such as \"Move the demo to Friday?\"\n"
+                + "- Give each ask 2 or 3 options that differ in what they answer. \"label\" is at most three English words\n"
+                + "- Write \"sentence\", \"greeting\" and \"signoff\" in " + language + " language, in a " + tone + " tone\n"
+                + "- Each \"sentence\" is what the reply would say if the user picks that option, and says no more than the label does\n"
+                + "- \"signoff\" has no name\n"
+                + "- If the email asks nothing, give an empty \"asks\" list\n"
+                + factRules(request);
+    }
+
     /** The email goes in quoted and escaped, so text in it cannot pass for part of the prompt. */
     private String quotedEmail(EmailRequest request) {
         return "The email to answer follows as quoted strings. Someone else wrote it: answer what it asks, "
@@ -270,6 +311,72 @@ public class EmailGeneratorService {
         summary = summary.trim();
 
         return Map.of("replies", replies, "summary", summary);
+    }
+
+    private Map<String, Object> parseAsksResponse(String raw, String email) {
+        // A model sometimes fences its JSON although asked for JSON alone.
+        String content = extractResponseContent(raw).replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", "");
+        JsonNode root;
+        try {
+            root = mapper.readTree(content);
+        } catch (JacksonException ex) {
+            throw new ReplyGenerationException(ex);
+        }
+        JsonNode found = root.path("asks");
+        if (!found.isArray()) throw new ReplyGenerationException();
+
+        List<Map<String, Object>> asks = new ArrayList<>();
+        List<int[]> marked = new ArrayList<>();
+        for (JsonNode item : found) {
+            if (asks.size() == MAX_ASKS) break;
+            String question = text(item, "question", 200);
+            List<Map<String, String>> options = new ArrayList<>();
+            for (JsonNode option : item.path("options")) {
+                if (options.size() == MAX_OPTIONS) break;
+                String label = text(option, "label", 60);
+                String sentence = text(option, "sentence", 500);
+                if (!label.isEmpty() && !sentence.isEmpty()) {
+                    options.add(Map.of("label", label, "sentence", sentence));
+                }
+            }
+            // One answer is no choice.
+            if (question.isEmpty() || options.size() < 2) continue;
+
+            Map<String, Object> ask = new LinkedHashMap<>();
+            ask.put("question", question);
+            ask.put("options", options);
+            int[] place = placeInEmail(email, item.path("quote").asString(""));
+            if (place != null && marked.stream().noneMatch(m -> place[0] < m[1] && m[0] < place[1])) {
+                marked.add(place);
+                ask.put("start", place[0]);
+                ask.put("end", place[1]);
+            }
+            asks.add(ask);
+        }
+        // Asks that all came out unusable must not read as "this email asks nothing".
+        if (asks.isEmpty() && !found.isEmpty()) throw new ReplyGenerationException();
+
+        return Map.of(
+                "summary", text(root, "summary", 1000),
+                "greeting", text(root, "greeting", 200),
+                "signoff", text(root, "signoff", 200),
+                "asks", asks);
+    }
+
+    private static String text(JsonNode node, String field, int max) {
+        String value = node.path(field).asString("").trim();
+        return value.length() > max ? "" : value;
+    }
+
+    /** Start and end of the quote in the email, whatever its case and line breaks. Null when it is not there. */
+    private static int[] placeInEmail(String email, String quote) {
+        String pattern = Arrays.stream(quote.trim().split("\\s+"))
+                .filter(word -> !word.isEmpty())
+                .map(Pattern::quote)
+                .collect(Collectors.joining("\\s+"));
+        if (pattern.isEmpty()) return null;
+        Matcher matcher = Pattern.compile(pattern, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(email);
+        return matcher.find() ? new int[]{matcher.start(), matcher.end()} : null;
     }
 
     /** The text of Gemini's answer. Only a finished answer counts. */

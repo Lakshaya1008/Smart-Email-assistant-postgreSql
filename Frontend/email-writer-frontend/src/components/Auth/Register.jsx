@@ -3,7 +3,6 @@ import { useAuth } from '../../hooks/useAuth';
 import { useNotification } from '../../hooks/useNotification';
 import { validateEmail, validateUsername, validatePassword } from '../../utils/helpers';
 import LoadingSpinner from '../Common/LoadingSpinner';
-import './Auth.css';
 
 const Register = () => {
   const { register } = useAuth();
@@ -76,7 +75,7 @@ const Register = () => {
         firstName: formData.firstName.trim() || undefined,
         lastName: formData.lastName.trim() || undefined
       });
-      showSuccess('Registration successful! Welcome to Smart Email Assistant.');
+      showSuccess('Registration successful! Welcome to Answermark.');
     } catch (error) {
       showError(error.message || 'Registration failed. Please try again.');
     } finally {
@@ -129,7 +128,7 @@ const Register = () => {
 
           <div className="form-group">
             <label htmlFor="username" className="form-label">
-              Username *
+              Username
             </label>
             <input
                 type="text"
@@ -149,7 +148,7 @@ const Register = () => {
 
           <div className="form-group">
             <label htmlFor="email" className="form-label">
-              Email Address *
+              Email Address
             </label>
             <input
                 type="email"
@@ -169,7 +168,7 @@ const Register = () => {
 
           <div className="form-group">
             <label htmlFor="password" className="form-label">
-              Password *
+              Password
             </label>
             <div className="password-input-wrapper">
               <input
@@ -190,7 +189,7 @@ const Register = () => {
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   tabIndex="-1"
               >
-                <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
             {errors.password && (
@@ -200,7 +199,7 @@ const Register = () => {
 
           <div className="form-group">
             <label htmlFor="confirmPassword" className="form-label">
-              Confirm Password *
+              Confirm Password
             </label>
             <div className="password-input-wrapper">
               <input
@@ -221,7 +220,7 @@ const Register = () => {
                   aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                   tabIndex="-1"
               >
-                <i className={`fas ${showConfirmPassword ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+                {showConfirmPassword ? 'Hide' : 'Show'}
               </button>
             </div>
             {errors.confirmPassword && (
@@ -231,7 +230,6 @@ const Register = () => {
 
           {coldStart && (
             <div className="cold-start-message">
-              <i className="fas fa-clock"></i>
               <span>Waking up the server… After a quiet spell this can take a few minutes.</span>
             </div>
           )}

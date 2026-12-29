@@ -1,69 +1,62 @@
 import React, { useRef, useState } from 'react';
 import EmailForm from './EmailForm';
 import EmailReplies from './EmailReplies';
+import AskReply from './AskReply';
 import { emailService } from '../../services/emailService';
 import { useNotification } from '../../hooks/useNotification';
 import LoadingSpinner from '../Common/LoadingSpinner';
-import './EmailGenerator.css';
 
-const EmailGenerator = ({ onReplyGenerated, deletedIds }) => {
+const EmailGenerator = ({ deletedIds }) => {
   const { showError, showSuccess } = useNotification();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(''); // what is being waited for
+  const [found, setFound] = useState(null); // the asks of the email that was read
   const [replies, setReplies] = useState(null);
   const [lastRequest, setLastRequest] = useState(null);
   const [coldStart, setColdStart] = useState(false);
   const formRef = useRef(null);
 
-  const handleGenerateReplies = async (emailData) => {
-    setLoading(true);
-    setColdStart(false);
-
+  const wait = async (text, work) => {
+    setLoading(text);
     const coldStartTimer = setTimeout(() => setColdStart(true), 7000);
-
     try {
-      const response = await emailService.generateReplies(emailData);
-      setReplies(response);
-      setLastRequest(emailData);
-      showSuccess('Email replies generated successfully!');
-      if (onReplyGenerated) onReplyGenerated();
+      await work();
     } catch (error) {
       showError(error.message, 0); // stays until closed
-      setReplies(null);
     } finally {
       clearTimeout(coldStartTimer);
-      setLoading(false);
+      setLoading('');
       setColdStart(false);
     }
   };
 
-  const handleRegenerateReplies = async () => {
+  const handleFindAsks = (request) => wait('Reading the email...', async () => {
+    const result = await emailService.findAsks(request);
+    setReplies(null);
+    setFound({ id: Date.now(), result, request });
+  });
+
+  const handleGenerateReplies = (request) => wait('Generating email replies...', async () => {
+    setFound(null);
+    setReplies(null);
+    const response = await emailService.generateReplies(request);
+    setReplies(response);
+    setLastRequest(request); // saving a reply records the email it answers
+    showSuccess('Email replies generated successfully!');
+  });
+
+  const handleRegenerateReplies = () => {
     if (!lastRequest) return;
     const request = formRef.current.read();
     if (!request) {
       showError('Check the email form above, then regenerate.');
       return;
     }
-
-    setLoading(true);
-    setColdStart(false);
-
-    // Cold start timer was missing here — regenerate could hang 15-30s on
-    // Render free tier with no explanation shown to the user (issue N4).
-    const coldStartTimer = setTimeout(() => setColdStart(true), 7000);
-
-    try {
+    wait('Generating email replies...', async () => {
       const response = await emailService.regenerateReplies(request);
       setReplies(response);
-      setLastRequest(request); // saving a reply records the email it answers
+      setLastRequest(request);
       showSuccess('New reply variations generated!');
-      if (onReplyGenerated) onReplyGenerated();
-    } catch (error) {
-      showError(error.message, 0);
-    } finally {
-      clearTimeout(coldStartTimer);
-      setLoading(false);
-      setColdStart(false);
-    }
+    });
   };
 
   const handleClearReplies = () => {
@@ -71,85 +64,47 @@ const EmailGenerator = ({ onReplyGenerated, deletedIds }) => {
     setLastRequest(null);
   };
 
+  const handleDrafts = () => {
+    setFound(null); // the form is shown again, so that it can say why nothing was sent
+    formRef.current.generate();
+  };
+
   return (
       <div className="email-generator">
-        <div className="generator-header">
-          <h1 className="generator-title">
-            <i className="fas fa-magic"></i>
-            Email Generator
-          </h1>
-          <p className="generator-description">
-            Generate AI-powered email replies with different tones and styles.
-            Simply paste the original email and let our AI create professional responses for you.
-          </p>
+        <h1 className="screen-title">{found ? 'Answer it' : 'Answer an email'}</h1>
+
+        <div hidden={!!found}>
+          <EmailForm ref={formRef} onFindAsks={handleFindAsks} onGenerate={handleGenerateReplies}
+                     loading={!!loading} />
         </div>
 
-        <div className="generator-content">
-          <div className="generator-form-section">
-            <EmailForm ref={formRef} onGenerate={handleGenerateReplies} loading={loading} />
-          </div>
-
-          {loading && (
-              <div className="generator-loading">
-                <LoadingSpinner size="large" text="Generating email replies..." />
-                <p className="loading-message">
-                  Our AI is crafting personalized responses for you. This may take a few moments.
-                </p>
-                {coldStart && (
-                    <div className="cold-start-message">
-                      <i className="fas fa-clock"></i>
-                      <span>Still working. After a quiet spell the server can take a few minutes to wake up.</span>
-                    </div>
-                )}
-              </div>
-          )}
-
-          {replies && !loading && (
-              <div className="generator-results-section">
-                <EmailReplies
-                    replies={replies}
-                    originalEmail={lastRequest}
-                    onRegenerate={handleRegenerateReplies}
-                    onClear={handleClearReplies}
-                    canRegenerate={!!lastRequest}
-                    loading={loading}
-                    onReplySaved={onReplyGenerated}
-                    deletedIds={deletedIds}
-                />
-              </div>
-          )}
-
-          {!replies && !loading && (
-              <div className="generator-placeholder">
-                <div className="placeholder-content">
-                  <i className="fas fa-envelope-open-text placeholder-icon"></i>
-                  <h3>Ready to Generate Email Replies</h3>
-                  <p>
-                    Fill out the form above to get started. Our AI will analyze the email content
-                    and generate multiple professional reply options for you to choose from.
+        {loading && (
+            <div className="generator-loading">
+              <LoadingSpinner size="large" text={loading} />
+              {coldStart && (
+                  <p className="cold-start-message">
+                    Still working. After a quiet spell the server can take a few minutes to wake up.
                   </p>
-                  <div className="placeholder-features">
-                    <div className="feature-item">
-                      <i className="fas fa-check-circle"></i>
-                      <span>Multiple reply variations</span>
-                    </div>
-                    <div className="feature-item">
-                      <i className="fas fa-check-circle"></i>
-                      <span>Customizable tone and style</span>
-                    </div>
-                    <div className="feature-item">
-                      <i className="fas fa-check-circle"></i>
-                      <span>Multi-language support</span>
-                    </div>
-                    <div className="feature-item">
-                      <i className="fas fa-check-circle"></i>
-                      <span>Save your favorites</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-          )}
-        </div>
+              )}
+            </div>
+        )}
+
+        {found && !loading && (
+            <AskReply key={found.id} result={found.result} request={found.request}
+                      onBack={() => setFound(null)} onDrafts={handleDrafts} deletedIds={deletedIds} />
+        )}
+
+        {replies && !loading && (
+            <EmailReplies
+                replies={replies}
+                originalEmail={lastRequest}
+                onRegenerate={handleRegenerateReplies}
+                onClear={handleClearReplies}
+                canRegenerate={!!lastRequest}
+                loading={!!loading}
+                deletedIds={deletedIds}
+            />
+        )}
       </div>
   );
 };
