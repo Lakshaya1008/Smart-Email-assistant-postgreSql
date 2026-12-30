@@ -1,5 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNotification } from '../../hooks/useNotification';
+import { animate } from '../../utils/motion';
+
+const FADE_MS = 250;
 
 /**
  * Notification toast component.
@@ -12,37 +15,45 @@ import { useNotification } from '../../hooks/useNotification';
  *         was still running, the old component's timer fired and blindly
  *         called hideNotification(), wiping out the new notification.
  *
- * After:  The component timer only handles the fade-out animation (setIsVisible).
- *         It no longer calls hideNotification() at all — the context's own
- *         ID-guarded timer already handles that correctly. The component
- *         just responds to the notification being cleared by the context
- *         (the component unmounts when App.js renders nothing for notification=null).
+ * After:  The component timer only starts the fade-out. It does not call
+ *         hideNotification() — the context's own ID-guarded timer already handles
+ *         that correctly. The fade starts early enough to finish before then.
+ *         App.jsx keys this component by the message's id, so each message is
+ *         a new popup and a closed one cannot take the next message with it.
  */
 const Notification = ({ type = 'info', message, duration = 5000 }) => {
   const { hideNotification } = useNotification();
-  const [isVisible, setIsVisible] = useState(true);
+  const [leaving, setLeaving] = useState(false);
+  const box = useRef(null);
+  const closeTimer = useRef(null);
+
+  useLayoutEffect(() => animate((gsap) =>
+      gsap.from(box.current, { opacity: 0, y: 12, duration: FADE_MS / 1000 })), []);
+
+  useLayoutEffect(() => {
+    if (!leaving) return undefined;
+    return animate((gsap) => gsap.to(box.current, { opacity: 0, y: 12, duration: FADE_MS / 1000 }));
+  }, [leaving]);
 
   useEffect(() => {
     if (duration <= 0) return;
 
     // Only animate the fade-out — do NOT call hideNotification() here.
-    // The context already has an ID-guarded timer that clears the notification
-    // state at the right time. This component just plays the exit animation.
-    const fadeTimer = setTimeout(() => {
-      setIsVisible(false);
-    }, duration);
+    const fadeTimer = setTimeout(() => setLeaving(true), duration - FADE_MS - 50);
 
     return () => clearTimeout(fadeTimer);
   }, [duration]);
 
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
   const handleClose = () => {
-    setIsVisible(false);
-    // Slight delay so the fade-out animation plays before the component disappears
-    setTimeout(() => hideNotification(), 300);
+    setLeaving(true);
+    // Slight delay so the fade-out plays before the component disappears
+    closeTimer.current = setTimeout(hideNotification, FADE_MS);
   };
 
   return (
-      <div className={`notification notification-${type} ${isVisible ? 'visible' : 'hidden'}`}>
+      <div ref={box} className={`notification notification-${type} ${leaving ? 'leaving' : 'visible'}`}>
         <div className="notification-content">
           <span className="notification-message">{message}</span>
           <button

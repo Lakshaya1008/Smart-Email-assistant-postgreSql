@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import Glow from './Glow';
 import { replyService } from '../../services/replyService';
 import { useNotification } from '../../hooks/useNotification';
 import { useAuth } from '../../hooks/useAuth';
 import { copyToClipboard } from '../../utils/helpers';
+import { reducedMotion } from '../../utils/motion';
 
 // The email with each ask marked where it stands.
 const Letter = ({ text, asks, picks }) => {
@@ -32,6 +34,8 @@ const AskReply = ({ result, request, onBack, onDrafts, deletedIds }) => {
   const [typed, setTyped] = useState(null); // the reply once edited by hand
   const [saved, setSaved] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [added, setAdded] = useState(null); // the answer whose words are glowing
+  const field = useRef(null);
   const { asks } = result;
 
   const sentences = asks.flatMap((ask, i) => (i in picks ? [ask.options[picks[i]].sentence] : []));
@@ -43,10 +47,20 @@ const AskReply = ({ result, request, onBack, onDrafts, deletedIds }) => {
   const open = asks.length - sentences.length;
   const isSaved = saved !== null && saved.text === reply && !deletedIds?.has(saved.id);
 
-  const pick = (ask, option) => setPicks((before) => {
-    const { [ask]: current, ...others } = before;
-    return current === option ? others : { ...others, [ask]: option };
-  });
+  const pick = (ask, option) => {
+    // Glow only where words appear: not when an answer is taken out or the reply was typed over.
+    const adds = picks[ask] !== option && typed === null && !reducedMotion();
+    setAdded(adds ? { ask, id: (added?.id ?? 0) + 1 } : null);
+    setPicks((before) => {
+      const { [ask]: current, ...others } = before;
+      return current === option ? others : { ...others, [ask]: option };
+    });
+  };
+
+  // Where an answer's sentence starts in the written reply.
+  const startOf = (ask) => asks.slice(0, ask).reduce(
+      (at, { options }, i) => (i in picks ? at + options[picks[i]].sentence.length + 1 : at),
+      result.greeting ? result.greeting.length + 2 : 0);
 
   const copy = async () => {
     try {
@@ -111,8 +125,15 @@ const AskReply = ({ result, request, onBack, onDrafts, deletedIds }) => {
           <div className="your-reply">
             <label htmlFor="ask-reply">Your reply</label>
             <p className="reply-status" aria-live="polite">{open ? `${open} still to answer` : 'All answered'}</p>
-            <textarea id="ask-reply" rows="9" value={reply} placeholder="Tap an answer above"
-                      maxLength="10000" onChange={(e) => setTyped(e.target.value)} />
+            <div className="reply-box">
+              <textarea id="ask-reply" ref={field} rows="9" value={reply} placeholder="Tap an answer above"
+                        maxLength="10000" onChange={(e) => { setTyped(e.target.value); setAdded(null); }} />
+              {added && added.ask in picks && (
+                  <Glow key={added.id} field={field} text={reply} colour={added.ask % 3}
+                        start={startOf(added.ask)} length={asks[added.ask].options[picks[added.ask]].sentence.length}
+                        onDone={() => setAdded(null)} />
+              )}
+            </div>
             {typed !== null && (
               <button type="button" className="btn btn-secondary" onClick={() => setTyped(null)}>
                 Rewrite from my answers

@@ -260,7 +260,20 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--button);
 .your-reply { display: flex; flex-direction: column; gap: 10px; border-top: 3px double var(--line); padding-top: 16px; }
 .your-reply label { font-family: var(--display); font-size: 26px; font-weight: 700; }
 .reply-status { color: var(--muted); margin: 0; }
-.your-reply textarea { font-size: 19px; line-height: 1.6; }
+.your-reply textarea, .glow-layer { font-size: 19px; line-height: 1.6; }
+
+.reply-box { position: relative; display: flex; flex-direction: column; }
+.glow-layer {
+  position: absolute;
+  overflow: hidden;
+  padding: 10px 12px;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  color: transparent;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.glow-layer mark { color: transparent; }
 
 .generator-loading, .replies-loading, .statistics-loading, .app-loading {
   display: flex;
@@ -304,6 +317,21 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--button);
 .reply-text p, p.reply-text, .expanded-reply-text, .full-reply-content p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .reply-details { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 16px; }
 .reply-summary { color: var(--muted); margin-top: 10px; }
+
+.placeholder-line {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  height: 10px;
+  margin: 12px 0;
+  background: color-mix(in srgb, var(--line) 22%, transparent);
+}
+
+.shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--line) 60%, transparent), transparent);
+}
 .favorite-indicator, .view-count, .page-description, .section-description, .pagination-info, .search-status, .about-version { color: var(--muted); }
 
 .saved-replies-content { display: grid; gap: 24px; }
@@ -373,7 +401,7 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--button);
   padding: 8px 12px;
 }
 
-.notification.hidden { opacity: 0; pointer-events: none; }
+.notification.leaving { pointer-events: none; }
 .notification-error { border-color: #b3261e; }
 .notification-content { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .notification-close { border-color: #8a6a2c; }

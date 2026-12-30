@@ -2,9 +2,12 @@ import React, { useRef, useState } from 'react';
 import EmailForm from './EmailForm';
 import EmailReplies from './EmailReplies';
 import AskReply from './AskReply';
+import ReplyPlaceholders from './ReplyPlaceholders';
 import { emailService } from '../../services/emailService';
 import { useNotification } from '../../hooks/useNotification';
 import LoadingSpinner from '../Common/LoadingSpinner';
+
+const GENERATING = 'Generating email replies...';
 
 const EmailGenerator = ({ deletedIds }) => {
   const { showError, showSuccess } = useNotification();
@@ -35,7 +38,7 @@ const EmailGenerator = ({ deletedIds }) => {
     setFound({ id: Date.now(), result, request });
   });
 
-  const handleGenerateReplies = (request) => wait('Generating email replies...', async () => {
+  const handleGenerateReplies = (request) => wait(GENERATING, async () => {
     setFound(null);
     setReplies(null);
     const response = await emailService.generateReplies(request);
@@ -51,7 +54,7 @@ const EmailGenerator = ({ deletedIds }) => {
       showError('Check the email form above, then regenerate.');
       return;
     }
-    wait('Generating email replies...', async () => {
+    wait(GENERATING, async () => {
       const response = await emailService.regenerateReplies(request);
       setReplies(response);
       setLastRequest(request);
@@ -88,6 +91,8 @@ const EmailGenerator = ({ deletedIds }) => {
               )}
             </div>
         )}
+
+        {loading === GENERATING && <ReplyPlaceholders />}
 
         {found && !loading && (
             <AskReply key={found.id} result={found.result} request={found.request}

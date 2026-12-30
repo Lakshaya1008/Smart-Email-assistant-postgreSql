@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from './hooks/useAuth';
 import { useNotification } from './hooks/useNotification';
 import { navigate, usePath } from './hooks/usePath';
+import { useScreenFade } from './hooks/useScreenFade';
 
 // Components
 import Login from './components/Auth/Login';
@@ -37,6 +38,7 @@ function App() {
   let page = path;
   if (user && !SIGNED_IN[path]) page = SIGNED_IN[from] ? from : '/home';
   if (!user && !SIGNED_OUT.includes(path)) page = '/login';
+  useScreenFade(resetToken ? 'new-password' : page);
 
   useEffect(() => {
     // Take the token out of the address bar and history, also when a link is pasted into an open tab.
@@ -136,7 +138,7 @@ function App() {
             </div>
           </div>
 
-          {notification && <Notification {...notification} />}
+          {notification && <Notification key={notification.id} {...notification} />}
         </div>
     );
   }
@@ -170,7 +172,7 @@ function App() {
           {renderOtherView()}
         </Layout>
 
-        {notification && <Notification {...notification} />}
+        {notification && <Notification key={notification.id} {...notification} />}
       </div>
   );
 }
