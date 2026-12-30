@@ -1,0 +1,116 @@
+import React from 'react';
+import { afterEach, expect, test, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import App from './App';
+import { AuthProvider } from './context/AuthContext';
+import { NotificationProvider } from './context/NotificationContext';
+import { STORAGE_KEYS } from './utils/constants';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  window.history.replaceState(null, '', '/');
+});
+
+const token = () => {
+  const payload = btoa(JSON.stringify({ sub: 'sam', exp: Math.floor(Date.now() / 1000) + 3600 }));
+  return `header.${payload}.signature`;
+};
+const signedIn = () => localStorage.setItem(STORAGE_KEYS.TOKEN, token());
+
+const serverAnswers = () => vi.stubGlobal('fetch', vi.fn(async (url) => new Response(
+  JSON.stringify(String(url).includes('/auth/login')
+    ? { token: token(), username: 'sam' }
+    : { content: [], totalElements: 0, totalPages: 0 }),
+  { status: 200, headers: { 'Content-Type': 'application/json' } }
+)));
+
+const openAt = (path) => {
+  window.history.replaceState(null, '', path);
+  return render(<NotificationProvider><AuthProvider><App /></AuthProvider></NotificationProvider>);
+};
+
+const at = (path) => waitFor(() => expect(window.location.pathname).toBe(path));
+const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
+const shown = (name) => screen.getByRole('button', { name }).getAttribute('aria-current') === 'page';
+
+const signIn = () => {
+  fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'sam' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret-pass' } });
+  click('Sign In');
+};
+
+test.each([['/saved', 'Saved Replies'], ['/statistics', 'Statistics'], ['/saved/', 'Saved Replies']])(
+  'a direct link to %s opens that screen when signed in', async (path, name) => {
+    signedIn();
+    serverAnswers();
+    openAt(path);
+
+    await at(path.replace(/\/$/, ''));
+    expect(shown(name)).toBe(true);
+  });
+
+test.each(['/', '/no-such-page', '/login'])('%s leads to home when signed in', async (path) => {
+  signedIn();
+  serverAnswers();
+  openAt(path);
+
+  await at('/home');
+  expect(shown('Generator')).toBe(true);
+});
+
+test('a signed-out visitor signs in and lands on the page they asked for, even after trying Register', async () => {
+  serverAnswers();
+  openAt('/statistics');
+  await at('/login');
+
+  click('Register');
+  await at('/register');
+  click('Login');
+  await at('/login');
+  signIn();
+
+  await at('/statistics');
+  expect(shown('Statistics')).toBe(true);
+});
+
+test('Back returns to the last screen and keeps what was typed there', async () => {
+  signedIn();
+  serverAnswers();
+  openAt('/home');
+  fireEvent.change(screen.getByLabelText('Email Subject'), { target: { value: 'Demo on Friday' } });
+  click('Saved Replies');
+  await at('/saved');
+  click('Saved Replies'); // a second press adds no extra step for Back
+
+  window.history.back();
+
+  await at('/home');
+  await waitFor(() => expect(shown('Generator')).toBe(true));
+  expect(screen.getByLabelText('Email Subject').value).toBe('Demo on Friday');
+});
+
+test('signing out goes to login, and the next sign-in starts at home', async () => {
+  signedIn();
+  serverAnswers();
+  openAt('/saved');
+  click(/sam/);
+  click('Sign Out');
+  await at('/login');
+
+  signIn();
+
+  await at('/home');
+});
+
+test('Forgot password has its own address, and Back returns to login', async () => {
+  openAt('/login');
+  click('Forgot password?');
+  await at('/forgot-password');
+
+  window.history.back();
+
+  await at('/login');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Sign In' })).toBeTruthy());
+});

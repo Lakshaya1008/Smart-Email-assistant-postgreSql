@@ -3,6 +3,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useNotification } from '../../hooks/useNotification';
 import { useTheme } from '../../hooks/useTheme';
 import { formatName } from '../../utils/helpers';
+import { navigate } from '../../hooks/usePath';
 import Modal from '../Common/Modal';
 import Logo from '../Common/Logo';
 
@@ -37,6 +38,7 @@ const Header = ({ currentView, onViewChange }) => {
 
   const handleLogout = () => {
     logout();
+    navigate('/login'); // a chosen sign-out doesn't bring the next person back to this screen
     showSuccess('You have been logged out successfully.');
     setShowUserMenu(false);
   };

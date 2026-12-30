@@ -29,7 +29,7 @@ class ApiService {
   async handleResponse(response) {
     if (response.status === 401) {
       removeStoredToken();
-      window.location.href = '/';
+      window.location.reload(); // keeps the address, so signing in again comes back here
       throw new Error('Authentication failed. Please login again.');
     }
 
