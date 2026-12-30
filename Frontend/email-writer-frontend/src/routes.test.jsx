@@ -1,5 +1,6 @@
 import React from 'react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
+import { flushSync } from 'react-dom';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
@@ -106,6 +107,11 @@ test('Back closes a reply popup, so the screen it returns to can still scroll', 
   fireEvent.change(screen.getByLabelText(/Email Content/), { target: { value: 'Can you move the demo?' } });
   click('Generate Replies');
   const [view] = await screen.findAllByRole('button', { name: 'View' });
+  // A browser lets React render between two popstate listeners; jsdom does not. This listener sits
+  // between the router's and the popup's and renders there, as the browser would.
+  const renderAsABrowserDoes = () => flushSync(() => {});
+  window.addEventListener('popstate', renderAsABrowserDoes);
+  onTestFinished(() => window.removeEventListener('popstate', renderAsABrowserDoes));
   fireEvent.click(view);
   expect(document.body.style.overflow).toBe('hidden');
 
