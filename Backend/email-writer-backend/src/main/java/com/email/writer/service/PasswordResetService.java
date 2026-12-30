@@ -1,5 +1,6 @@
 package com.email.writer.service;
 
+import com.email.writer.dto.RegisterRequest;
 import com.email.writer.entity.User;
 import com.email.writer.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -99,6 +100,10 @@ public class PasswordResetService {
 
         // After "#", the token stays in the browser and out of the website host's logs.
         String link = websiteUrl.replaceAll("/+$", "") + "/#reset=" + token;
+        // Accounts made before the server checked usernames may hold any text; leave such a name out.
+        String username = user.getUsername().matches(RegisterRequest.USERNAME_PATTERN)
+                ? "Your Answermark username is " + user.getUsername() + ".\n\n"
+                : "";
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("api-key", brevoKey);
@@ -106,14 +111,12 @@ public class PasswordResetService {
                 "sender", Map.of("name", "Answermark", "email", sender),
                 "to", List.of(Map.of("email", user.getEmail())),
                 "subject", "Reset your Answermark password",
-                "textContent", """
-                        Your Answermark username is %s.
-
+                "textContent", username + """
                         Choose a new password here. The link works once, for 30 minutes:
                         %s
 
                         If you did not ask for this, ignore this email. Your password has not changed.
-                        """.formatted(user.getUsername(), link)), headers), String.class);
+                        """.formatted(link)), headers), String.class);
     }
 
     private static String hash(String token) {

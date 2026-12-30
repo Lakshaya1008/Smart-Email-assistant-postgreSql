@@ -3,9 +3,12 @@ package com.email.writer;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -18,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.anything;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -28,6 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = "app.limits.gemini-per-day=1000000")
 @AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
 class InputAndErrorTest {
 
     @Autowired private MockMvc mvc;
@@ -38,7 +43,7 @@ class InputAndErrorTest {
 
     @BeforeEach
     void registerFreshUser() throws Exception {
-        String name = "u" + UUID.randomUUID().toString().substring(0, 12);
+        String name = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 11);
         String body = mvc.perform(json(post("/api/v1/auth/register"),
                         Map.of("username", name, "email", name + "@example.com", "password", "secret123"))
                         .with(r -> {
@@ -86,6 +91,25 @@ class InputAndErrorTest {
                             return r;
                         }))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aRefusedPasswordIsNotWrittenToTheLog(CapturedOutput log) throws Exception {
+        String tooShort = "Zq7#k";
+        String tooLong = "Vx9!".repeat(19);
+        for (String password : List.of(tooShort, tooLong)) {
+            mvc.perform(json(post("/api/v1/auth/register"), Map.of(
+                            "username", "quiet", "email", "quiet@example.com", "password", password))
+                            .with(r -> {
+                                r.setRemoteAddr(UUID.randomUUID().toString());
+                                return r;
+                            }))
+                    .andExpect(status().isBadRequest());
+        }
+
+        assertThat(log.getAll())
+                .contains("Validation failed", "Password must be 6 to 72 characters")
+                .doesNotContain(tooShort, tooLong);
     }
 
     @Test

@@ -20,11 +20,14 @@ const Modal = ({
 
     if (isOpen) {
       document.addEventListener('keydown', handleEscapeKey);
+      // Back or Forward can hide the screen under a popup, which would leave the page unable to scroll.
+      window.addEventListener('popstate', onClose);
       document.body.style.overflow = 'hidden';
     }
 
     return () => {
       document.removeEventListener('keydown', handleEscapeKey);
+      window.removeEventListener('popstate', onClose);
       // Fix N8: was 'unset' (a CSS keyword meaning "inherit or revert"),
       // not the same as removing the inline style.
       // '' removes the inline property entirely and lets the stylesheet cascade.

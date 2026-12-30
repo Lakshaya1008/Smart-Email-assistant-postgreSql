@@ -177,11 +177,32 @@ class PasswordResetTest {
     void signingUpWithATakenAddressDoesNotSayItIsTaken() throws Exception {
         Account account = register();
 
-        String body = signUp("u" + UUID.randomUUID().toString().substring(0, 12), account.email)
+        String body = signUp("u" + UUID.randomUUID().toString().replace("-", "").substring(0, 11), account.email)
                 .andExpect(status().isBadRequest())
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(body).contains("couldn't create an account").doesNotContain("already exists");
+    }
+
+    @Test
+    void aUsernameCannotCarryASentenceOrALink() throws Exception {
+        for (String name : List.of("Locked, go to evil.example", "evil.example", "two words", "line\nbreak")) {
+            forgetEarlierRequests();
+            signUp(name, "t" + UUID.randomUUID() + "@example.com").andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void aStoredNameThatIsNotAUsernameStaysOutOfTheMail() throws Exception {
+        Account account = register();
+        String planted = "Go to evil.example " + account.name;
+        jdbc.update("UPDATE users SET username = ? WHERE username = ?", planted, account.name);
+
+        forgot(account.email).andExpect(status().isOk());
+
+        assertThat(mails.getFirst().get("textContent").asString())
+                .doesNotContain("evil.example", "username is")
+                .contains("https://site.example/#reset=");
     }
 
     /* ── Helpers ─────────────────────────────────────────────────────── */
@@ -210,7 +231,7 @@ class PasswordResetTest {
     }
 
     private Account register() throws Exception {
-        String name = "u" + UUID.randomUUID().toString().substring(0, 12);
+        String name = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 11);
         String body = signUp(name, name + "@example.com").andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return new Account(name, name + "@example.com", mapper.readTree(body).get("token").asString());

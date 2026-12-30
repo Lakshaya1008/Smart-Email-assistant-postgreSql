@@ -32,8 +32,6 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<?> handleValidation(MethodArgumentNotValidException ex) {
-        log.warn("Validation failed: {}", ex.getMessage());
-
         List<Map<String, String>> fieldErrors = new ArrayList<>();
         ex.getBindingResult().getFieldErrors().forEach(fieldError -> {
             Map<String, String> err = new HashMap<>();
@@ -41,6 +39,8 @@ public class GlobalExceptionHandler {
             err.put("message", fieldError.getDefaultMessage());
             fieldErrors.add(err);
         });
+        // Field names and our own messages only: the exception's text holds what was typed, passwords included.
+        log.warn("Validation failed: {}", fieldErrors);
 
         Map<String, Object> body = new HashMap<>();
         body.put("error", "validation_error");

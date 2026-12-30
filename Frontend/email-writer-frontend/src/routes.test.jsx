@@ -91,6 +91,31 @@ test('Back returns to the last screen and keeps what was typed there', async () 
   expect(screen.getByLabelText('Email Subject').value).toBe('Demo on Friday');
 });
 
+test('Back closes a reply popup, so the screen it returns to can still scroll', async () => {
+  signedIn();
+  vi.stubGlobal('fetch', vi.fn(async (url) => new Response(
+    JSON.stringify(String(url).includes('/email/generate')
+      ? { summary: 'A demo.', replies: ['One', 'Two', 'Three'] }
+      : { content: [], totalElements: 0, totalPages: 0 }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } }
+  )));
+  openAt('/saved');
+  click('Generator');
+  await at('/home');
+  fireEvent.change(screen.getByLabelText('Email Subject'), { target: { value: 'Demo' } });
+  fireEvent.change(screen.getByLabelText(/Email Content/), { target: { value: 'Can you move the demo?' } });
+  click('Generate Replies');
+  const [view] = await screen.findAllByRole('button', { name: 'View' });
+  fireEvent.click(view);
+  expect(document.body.style.overflow).toBe('hidden');
+
+  window.history.back();
+
+  await at('/saved');
+  await waitFor(() => expect(screen.queryByRole('dialog', { hidden: true })).toBeNull());
+  expect(document.body.style.overflow).toBe('');
+});
+
 test('signing out goes to login, and the next sign-in starts at home', async () => {
   signedIn();
   serverAnswers();

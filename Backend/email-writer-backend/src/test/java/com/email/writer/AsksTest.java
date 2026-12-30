@@ -42,7 +42,7 @@ class AsksTest {
 
     @BeforeEach
     void registerFreshUser() throws Exception {
-        String name = "u" + UUID.randomUUID().toString().substring(0, 12);
+        String name = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 11);
         String body = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of(
                                 "username", name, "email", name + "@example.com", "password", "secret123")))

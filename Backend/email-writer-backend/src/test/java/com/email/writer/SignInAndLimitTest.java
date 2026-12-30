@@ -102,7 +102,7 @@ class SignInAndLimitTest {
             register();
         }
 
-        signUp("u" + UUID.randomUUID().toString().substring(0, 12))
+        signUp("u" + UUID.randomUUID().toString().replace("-", "").substring(0, 11))
                 .andExpect(status().isTooManyRequests());
     }
 
@@ -135,7 +135,7 @@ class SignInAndLimitTest {
     }
 
     private Account register() throws Exception {
-        String name = "u" + UUID.randomUUID().toString().substring(0, 12);
+        String name = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 11);
         String body = signUp(name).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return new Account(name, mapper.readTree(body).get("token").asString());
