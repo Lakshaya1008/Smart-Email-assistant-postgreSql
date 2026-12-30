@@ -14,6 +14,7 @@ import Statistics from './components/SavedReplies/Statistics';
 import Notification from './components/Common/Notification';
 import LoadingSpinner from './components/Common/LoadingSpinner';
 import Logo from './components/Common/Logo';
+import ThemeToggle from './components/Common/ThemeToggle';
 
 // The link in the reset mail ends in #reset=<token>.
 const tokenInAddress = () => new URLSearchParams(window.location.hash.slice(1)).get('reset');
@@ -52,6 +53,7 @@ function App() {
 
   const brand = (
       <div className="auth-header">
+        <ThemeToggle />
         <h1><Logo size={44} />Answermark</h1>
         <p>See what an email asks, tap your answers and get the reply.</p>
       </div>
