@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /** The app's actual limits, in one place. */
 @Service
 @RequiredArgsConstructor
@@ -32,10 +34,14 @@ public class RequestLimits {
         return limiter.remaining("generate:" + username, GENERATIONS_PER_MINUTE);
     }
 
-    /** Counts every try, per account from one address and per address overall. */
-    public boolean allowSignIn(String username, String address) {
+    /**
+     * Counts every try, per address overall and per account from one address. An account is counted under
+     * its username however it was named, so its email is not a second set of tries.
+     */
+    public boolean allowSignIn(List<String> usernames, String address) {
         return limiter.tryAcquire("sign-in-address:" + address, 20, 200)
-                && limiter.tryAcquire("sign-in:" + address + ":" + username.toLowerCase(), 5, 30);
+                && usernames.stream().map(String::toLowerCase).distinct()
+                .allMatch(name -> limiter.tryAcquire("sign-in:" + address + ":" + name, 5, 30));
     }
 
     public boolean allowSignUp(String address) {

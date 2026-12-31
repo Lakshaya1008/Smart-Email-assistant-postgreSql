@@ -8,6 +8,7 @@ import lombok.Data;
  */
 @Data
 public class LoginRequest {
+    /** A username or an email address. */
     @NotBlank
     private String username;
 

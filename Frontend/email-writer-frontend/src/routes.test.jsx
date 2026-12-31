@@ -37,7 +37,7 @@ const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
 const shown = (name) => screen.getByRole('button', { name }).getAttribute('aria-current') === 'page';
 
 const signIn = () => {
-  fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'sam' } });
+  fireEvent.change(screen.getByLabelText('Username or email'), { target: { value: 'sam' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret-pass' } });
   click('Sign In');
 };

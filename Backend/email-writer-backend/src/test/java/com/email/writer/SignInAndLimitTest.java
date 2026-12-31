@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.anything;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -97,6 +98,80 @@ class SignInAndLimitTest {
     }
 
     @Test
+    void theEmailSignsInAsWellAsTheUsernameWhateverItsCapitals() throws Exception {
+        Account account = register();
+
+        for (String typed : new String[]{account.name + "@example.com", account.name.toUpperCase() + "@Example.COM"}) {
+            String body = login(typed, "secret123")
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(mapper.readTree(body).get("username").asString()).isEqualTo(account.name);
+        }
+    }
+
+    @Test
+    void theEmailDoesNotGiveASecondSetOfTries() throws Exception {
+        Account account = register();
+        String email = account.name + "@example.com";
+        for (int i = 0; i < 3; i++) {
+            login(account.name, "wrong-password").andExpect(status().isBadRequest());
+        }
+        for (int i = 0; i < 2; i++) {
+            login(email, "wrong-password").andExpect(status().isBadRequest());
+        }
+
+        login(email, "secret123").andExpect(status().isTooManyRequests());
+        login(account.name, "secret123").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void aFailedSignInDoesNotSayWhetherTheAccountExists() throws Exception {
+        Account account = register();
+
+        String known = login(account.name + "@example.com", "wrong-password")
+                .andExpect(status().isBadRequest())
+                .andReturn().getResponse().getContentAsString();
+        String unknown = login("nobody-" + account.name + "@example.com", "wrong-password")
+                .andExpect(status().isBadRequest())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(unknown).isEqualTo(known);
+    }
+
+    /** Sign-up tells capitals apart in an address, so one inbox can hold two accounts. */
+    @Test
+    void twoAccountsOnOneAddressEachSignInWithTheirOwnPassword() throws Exception {
+        Account first = register();
+        String email = first.name + "@example.com";
+        String second = first.name + "b";
+        signUp(second, email.toUpperCase(), "other-secret").andExpect(status().isOk());
+
+        for (String[] owner : new String[][]{{first.name, "secret123"}, {second, "other-secret"}}) {
+            String body = login(email, owner[1])
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(mapper.readTree(body).get("username").asString()).isEqualTo(owner[0]);
+        }
+    }
+
+    /** Names were once unrestricted, so one account's name can be another's address. */
+    @Test
+    void anAccountNamedAfterSomeonesEmailDoesNotKeepThemOut() throws Exception {
+        Account owner = register();
+        String email = owner.name + "@example.com";
+        String other = owner.name + "c";
+        signUp(other, other + "@example.com", "other-secret").andExpect(status().isOk());
+        jdbc.update("UPDATE users SET username = ? WHERE username = ?", email, other);
+
+        for (String[] account : new String[][]{{owner.name, "secret123"}, {email, "other-secret"}}) {
+            String body = login(email, account[1])
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(mapper.readTree(body).get("username").asString()).isEqualTo(account[0]);
+        }
+    }
+
+    @Test
     void oneAddressCannotKeepMakingAccounts() throws Exception {
         for (int i = 0; i < 5; i++) {
             register();
@@ -126,7 +201,7 @@ class SignInAndLimitTest {
         new ApplicationContextRunner()
                 .withBean(JwtUtil.class)
                 .withPropertyValues("jwt.secret=too-short", "jwt.expiration=1000")
-                .run(context -> org.assertj.core.api.Assertions.assertThat(context).hasFailed());
+                .run(context -> assertThat(context).hasFailed());
     }
 
     /* ── Helpers ─────────────────────────────────────────────────────── */
@@ -142,8 +217,12 @@ class SignInAndLimitTest {
     }
 
     private ResultActions signUp(String name) throws Exception {
+        return signUp(name, name + "@example.com", "secret123");
+    }
+
+    private ResultActions signUp(String name, String email, String password) throws Exception {
         return mvc.perform(json(post("/api/v1/auth/register"),
-                Map.of("username", name, "email", name + "@example.com", "password", "secret123")));
+                Map.of("username", name, "email", email, "password", password)));
     }
 
     private ResultActions login(String name, String password) throws Exception {

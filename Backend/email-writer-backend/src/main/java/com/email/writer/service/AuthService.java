@@ -1,7 +1,6 @@
 package com.email.writer.service;
 
 import com.email.writer.dto.AuthResponse;
-import com.email.writer.dto.LoginRequest;
 import com.email.writer.dto.RegisterRequest;
 import com.email.writer.entity.User;
 import com.email.writer.security.JwtUtil;
@@ -11,8 +10,14 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Handles registration and authentication logic.
@@ -26,6 +31,8 @@ public class AuthService {
     /** Says neither yes nor no to "does this address have an account?". */
     public static final String SIGN_UP_REFUSED =
             "We couldn't create an account with those details. If you've signed up before, sign in or reset your password.";
+
+    public static final String SIGN_IN_REFUSED = "Invalid username, email or password";
 
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
@@ -63,17 +70,40 @@ public class AuthService {
             throw new RuntimeException(SIGN_UP_REFUSED);
     }
 
-    public AuthResponse login(LoginRequest req) {
-        try {
-            Authentication auth = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(req.getUsername(), req.getPassword())
-            );
-            User user = (User) auth.getPrincipal();
-            String token = jwtUtil.generateToken(user);
-            return new AuthResponse(token, user.getId(), user.getUsername(), user.getEmail(), user.getFirstName(), user.getLastName());
-        } catch (Exception ex) {
-            throw new BadCredentialsException("Invalid username or password");
+    /**
+     * The usernames that the sign-in box can mean: what was typed, if it is a username, and every account
+     * of that email (one address can hold several, with different capitals). What was typed, when it is
+     * neither, so that it is limited and takes as long to refuse as a wrong password.
+     */
+    public List<String> signInNames(String typed) {
+        Set<String> names = new LinkedHashSet<>();
+        if (userService.existsByUsername(typed)) {
+            names.add(typed);
         }
+        if (typed.contains("@")) {
+            userService.findAllByEmail(typed).stream()
+                    // The capitals as typed come first, then the older account.
+                    .sorted(Comparator.comparing((User user) -> !typed.equals(user.getEmail()))
+                            .thenComparing(User::getId))
+                    .forEach(user -> names.add(user.getUsername()));
+        }
+        return names.isEmpty() ? List.of(typed) : List.copyOf(names);
+    }
+
+    /** Signs in the first of these accounts that has this password. */
+    public AuthResponse login(List<String> names, String password) {
+        for (String name : names) {
+            try {
+                Authentication auth = authenticationManager.authenticate(
+                        new UsernamePasswordAuthenticationToken(name, password));
+                User user = (User) auth.getPrincipal();
+                String token = jwtUtil.generateToken(user);
+                return new AuthResponse(token, user.getId(), user.getUsername(), user.getEmail(), user.getFirstName(), user.getLastName());
+            } catch (AuthenticationException ex) {
+                // Not this account. Which one it was, or whether there is one, is not said.
+            }
+        }
+        throw new BadCredentialsException(SIGN_IN_REFUSED);
     }
 
     /** Makes every token issued so far invalid. */
