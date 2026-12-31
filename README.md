@@ -1,4 +1,4 @@
-# 📧 Smart Email Assistant  
+# 📧 Answermark – Smart Email Assistant  
 
 [![Java](https://img.shields.io/badge/Java-25-red?logo=java)](https://www.oracle.com/java/)  
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen?logo=springboot)](https://spring.io/projects/spring-boot)  
@@ -6,12 +6,15 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-DB-blue?logo=postgresql)](https://www.postgresql.org/)  
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)  
 
-An **AI-powered email assistant** that helps you **write, summarize, and customize email replies** with different tones. Built with **Spring Boot (Backend)** and **React (Frontend)**.  
+**Answermark** is an AI-powered email assistant that helps you **write, summarize, and customize email replies** with different tones. Built with **Spring Boot (Backend)** and **React (Frontend)**.  
+
+🔗 [Live Demo](https://answermark.lakshayajain.dev)
 
 ---
 
 ## ✨ Features  
 
+- ✅ Answer Ask by Ask – Paste an email and Answermark marks what it asks (up to 12 things). Tap an answer for each and your reply is written, ready to edit, copy or save  
 - 🤖 AI-Powered Reply Generation – Smart suggestions for professional and casual emails  
 - 📝 Email Summarization – Quickly condense long emails into short summaries  
 - 🎭 Tone Selection – Six tones, from professional to casual  
@@ -22,6 +25,8 @@ An **AI-powered email assistant** that helps you **write, summarize, and customi
 - 📤 Export Replies – Download saved replies for external use or backup  
 - 📊 Statistics Dashboard – Track usage patterns, tone distribution, and activity  
 - 📱 Responsive UI – Works across desktop and mobile  
+- 🌗 Light and Dark Themes – Switch before or after signing in  
+- 🔑 Forgot Password – A reset link by email that works once, for 30 minutes (needs the mail settings below)  
 
 
 ---
@@ -43,7 +48,7 @@ An **AI-powered email assistant** that helps you **write, summarize, and customi
 
 ## 🚀 Getting Started  
 
-You need Java 25, Node 22.22 or newer and PostgreSQL.
+You need Java 25, Node 22.22.2 or newer and PostgreSQL.
 
 ### Backend Setup  
 
@@ -81,8 +86,9 @@ cd Frontend/email-writer-frontend && npm test
 
 ## 🌐 Deployment  
 
-- **Platform**: [Render](https://render.com/)  
-- **Database**: PostgreSQL (Managed instance on Render)  
+- **Website**: [Vercel](https://vercel.com/), at https://answermark.lakshayajain.dev  
+- **Backend**: [Render](https://render.com/), at https://api.answermark.lakshayajain.dev  
+- **Database**: PostgreSQL on [Neon](https://neon.com/)  
 - **Backend variables**:  
   - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`  
   - `JWT_SECRET` (at least 64 characters)  
@@ -92,7 +98,9 @@ cd Frontend/email-writer-frontend && npm test
   - `CORS_ALLOWED_ORIGINS` = the frontend's address  
   - `GEMINI_DAILY_LIMIT` (optional, AI requests a day for all users, default 500)  
   - `FORWARD_HEADERS_STRATEGY` (optional). Sign-in limits are per client address, so check on your host that the app sees real addresses.  
+  - `BREVO_API_KEY`, `MAIL_SENDER`, `WEBSITE_URL` (optional, for password reset mail sent through [Brevo](https://www.brevo.com/): the API key, a sender address verified there, and the website's address. Reset mail is off if any of them is empty.)  
 - **Frontend variable**: `REACT_APP_API_URL` = the backend's address  
+- **Using your own backend address**: also change `connect-src` in `Frontend/email-writer-frontend/vercel.json`, which only allows the address above.  
 
 ---
 
@@ -130,7 +138,7 @@ cd Frontend/email-writer-frontend && npm test
 ## 👨‍💻 Author  
 
 **Lakshaya Jain**  
-📌 B.Tech Final Year – CSE  
+📌 B.Tech CSE, VIT, 2026  
 
 ---
 
