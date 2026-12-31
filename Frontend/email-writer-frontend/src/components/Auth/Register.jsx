@@ -90,8 +90,8 @@ const Register = () => {
         <form onSubmit={handleSubmit} className="auth-form">
 
           {/* First name + Last name — optional, side by side */}
-          <div className="form-row" style={{ display: 'flex', gap: '12px' }}>
-            <div className="form-group" style={{ flex: 1 }}>
+          <div className="form-row">
+            <div className="form-group">
               <label htmlFor="firstName" className="form-label">
                 First Name <span style={{ fontWeight: 400, opacity: 0.6 }}>(optional)</span>
               </label>
@@ -108,7 +108,7 @@ const Register = () => {
               />
             </div>
 
-            <div className="form-group" style={{ flex: 1 }}>
+            <div className="form-group">
               <label htmlFor="lastName" className="form-label">
                 Last Name <span style={{ fontWeight: 400, opacity: 0.6 }}>(optional)</span>
               </label>

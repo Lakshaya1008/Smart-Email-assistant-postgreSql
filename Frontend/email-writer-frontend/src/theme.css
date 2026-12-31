@@ -317,6 +317,8 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--button);
   gap: 12px;
 }
 
+.saved-replies-header, .statistics-header { margin-bottom: 16px; }
+
 .replies-actions, .reply-actions, .header-actions, .pagination-controls, .filter-actions, .confirm-actions, .expanded-reply-actions, .full-reply-actions, .link-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -324,10 +326,12 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--button);
   gap: 8px;
 }
 
+.summary-card { margin-bottom: 24px; }
 .replies-grid { display: grid; gap: 16px; margin: 12px 0; }
 .reply-card { border: 1px solid var(--line); padding: 18px; background: var(--page-raised); min-width: 0; }
 .reply-number, .reply-subject { font-size: 22px; margin: 0; overflow-wrap: anywhere; }
 .reply-text p, p.reply-text, .expanded-reply-text, .full-reply-content p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.meta-item { display: flex; flex-wrap: wrap; gap: 8px; }
 .reply-details { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 16px; }
 .reply-summary { color: var(--muted); margin-top: 10px; }
 
@@ -380,6 +384,7 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--button);
 .tone-bar { height: 8px; border: 1px solid var(--line); }
 .tone-fill { height: 100%; background: var(--line); }
 .subject-item { display: flex; gap: 12px; overflow-wrap: anywhere; }
+.subject-rank { flex-shrink: 0; }
 .profile-item { display: flex; flex-wrap: wrap; gap: 8px; overflow-wrap: anywhere; }
 
 /* ── Pop-ups and messages ────────────────────────────── */
