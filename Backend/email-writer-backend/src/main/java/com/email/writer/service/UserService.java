@@ -8,6 +8,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * UserService implements UserDetailsService to integrate with Spring Security.
  * Also offers helper methods used by AuthService.
@@ -36,6 +38,8 @@ public class UserService implements UserDetailsService {
     public boolean existsByUsername(String username) { return userRepository.existsByUsername(username); }
 
     public boolean existsByEmail(String email) { return userRepository.existsByEmail(email); }
+
+    public List<User> findAllByEmail(String email) { return userRepository.findAllByEmailIgnoreCase(email); }
 
     public User save(User user) { return userRepository.save(user); }
 

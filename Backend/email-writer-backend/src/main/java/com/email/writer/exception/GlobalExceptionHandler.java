@@ -65,7 +65,7 @@ public class GlobalExceptionHandler {
     /**
      * Known business errors thrown by service/auth layer.
      * These carry user-safe messages (e.g. "Username already exists",
-     * "Invalid username or password", "Reply not found with ID: 5").
+     * "Reply not found with ID: 5").
      *
      * We allow the message through only for known safe prefixes.
      * Everything else gets a generic 500.
@@ -78,7 +78,7 @@ public class GlobalExceptionHandler {
         boolean isSafeUserMessage =
                 msg.contains("Username already exists") ||
                         msg.equals(AuthService.SIGN_UP_REFUSED) ||
-                        msg.contains("Invalid username or password") ||
+                        msg.equals(AuthService.SIGN_IN_REFUSED) ||
                         msg.contains("User not authenticated") ||
                         msg.contains("User not found") ||
                         msg.contains("Reply not found") ||
