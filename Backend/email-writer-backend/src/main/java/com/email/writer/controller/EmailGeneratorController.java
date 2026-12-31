@@ -46,7 +46,7 @@ public class EmailGeneratorController {
                     ));
         }
 
-        log.info("Email generate for user {} (subject={})", user.getUsername(), request.getSubject());
+        log.info("Email generate for user {}", user.getUsername());
 
         Map<String, Object> result = emailGeneratorService.generateMultipleEmailReplies(request, false);
 
@@ -93,7 +93,7 @@ public class EmailGeneratorController {
                     ));
         }
 
-        log.info("Email regenerate for user {} (subject={})", user.getUsername(), request.getSubject());
+        log.info("Email regenerate for user {}", user.getUsername());
         Map<String, Object> result = emailGeneratorService.generateMultipleEmailReplies(request, true);
         return ResponseEntity.ok(result);
     }

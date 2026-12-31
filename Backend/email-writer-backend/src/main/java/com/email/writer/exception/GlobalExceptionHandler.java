@@ -32,8 +32,6 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<?> handleValidation(MethodArgumentNotValidException ex) {
-        log.warn("Validation failed: {}", ex.getMessage());
-
         List<Map<String, String>> fieldErrors = new ArrayList<>();
         ex.getBindingResult().getFieldErrors().forEach(fieldError -> {
             Map<String, String> err = new HashMap<>();
@@ -41,6 +39,8 @@ public class GlobalExceptionHandler {
             err.put("message", fieldError.getDefaultMessage());
             fieldErrors.add(err);
         });
+        // Field names and our own messages only: the exception's text holds what was typed, passwords included.
+        log.warn("Validation failed: {}", fieldErrors);
 
         Map<String, Object> body = new HashMap<>();
         body.put("error", "validation_error");
@@ -112,7 +112,8 @@ public class GlobalExceptionHandler {
     /** A body that is not valid JSON, or a value of the wrong type in the address. */
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<?> handleUnreadable(Exception ex) {
-        log.warn("Unreadable request: {}", ex.getMessage());
+        // The kind only: the parser's message quotes the body it could not read.
+        log.warn("Unreadable request: {}", ex.getClass().getSimpleName());
         return ResponseEntity.badRequest().body(Map.of(
                 "error", "bad_request",
                 "message", "The request could not be read."

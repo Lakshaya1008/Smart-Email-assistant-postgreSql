@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useEffectEvent, useRef } from 'react';
 
 const Modal = ({
                  isOpen,
@@ -10,21 +10,27 @@ const Modal = ({
                  className = ''
                }) => {
   const modalRef = useRef(null);
+  // Parents pass a new onClose on every render. The listeners below must not be re-added each time:
+  // Back re-renders the screen before the popup's listener has had its turn, so a re-added one misses it.
+  const close = useEffectEvent(() => onClose());
 
   useEffect(() => {
     const handleEscapeKey = (event) => {
       if (event.key === 'Escape' && isOpen) {
-        onClose();
+        close();
       }
     };
 
     if (isOpen) {
       document.addEventListener('keydown', handleEscapeKey);
+      // Back or Forward can hide the screen under a popup, which would leave the page unable to scroll.
+      window.addEventListener('popstate', close);
       document.body.style.overflow = 'hidden';
     }
 
     return () => {
       document.removeEventListener('keydown', handleEscapeKey);
+      window.removeEventListener('popstate', close);
       // Fix N8: was 'unset' (a CSS keyword meaning "inherit or revert"),
       // not the same as removing the inline style.
       // '' removes the inline property entirely and lets the stylesheet cascade.
@@ -35,7 +41,7 @@ const Modal = ({
         document.body.style.overflow = '';
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const handleBackdropClick = (event) => {
     if (event.target === event.currentTarget) {

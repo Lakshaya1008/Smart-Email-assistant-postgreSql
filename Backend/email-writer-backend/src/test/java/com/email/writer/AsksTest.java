@@ -42,7 +42,7 @@ class AsksTest {
 
     @BeforeEach
     void registerFreshUser() throws Exception {
-        String name = "u" + UUID.randomUUID().toString().substring(0, 12);
+        String name = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 11);
         String body = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of(
                                 "username", name, "email", name + "@example.com", "password", "secret123")))
@@ -101,21 +101,26 @@ class AsksTest {
     }
 
     @Test
-    void halfAnsweredAsksAreLeftOutAndTheListStaysShort() throws Exception {
+    void noAskVanishesWithoutBeingCounted() throws Exception {
         List<Object> list = new ArrayList<>();
         list.add(Map.of("question", "No options", "options", List.of()));
         list.add(Map.of("question", "  ", "options", List.of(option("Yes"), option("No"))));
         list.add(Map.of("question", "One good option", "options", List.of(option("Yes"), Map.of("label", "No"))));
-        for (int i = 1; i <= 8; i++) {
+        for (int i = 1; i <= 14; i++) {
             list.add(Map.of("question", "Ask " + i,
                     "options", List.of(option("A"), option("B"), option("C"), option("D"))));
         }
         modelSays(json(Map.of("asks", list)));
 
         asks(EMAIL).andExpect(status().isOk())
-                .andExpect(jsonPath("$.asks.length()").value(6))
-                .andExpect(jsonPath("$.asks[0].question").value("Ask 1"))
-                .andExpect(jsonPath("$.asks[0].options.length()").value(3));
+                .andExpect(jsonPath("$.asks.length()").value(12))
+                .andExpect(jsonPath("$.asks[0].question").value("No options"))
+                .andExpect(jsonPath("$.asks[0].options.length()").value(0))
+                .andExpect(jsonPath("$.asks[1].question").value("One good option"))
+                .andExpect(jsonPath("$.asks[1].options.length()").value(1))
+                .andExpect(jsonPath("$.asks[2].options.length()").value(3))
+                // The one without a question, and Ask 11 to 14 past the cap.
+                .andExpect(jsonPath("$.leftOut").value(5));
     }
 
     @Test

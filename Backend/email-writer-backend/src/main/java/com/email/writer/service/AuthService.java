@@ -6,6 +6,7 @@ import com.email.writer.dto.RegisterRequest;
 import com.email.writer.entity.User;
 import com.email.writer.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -32,10 +33,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
 
     public AuthResponse register(RegisterRequest request) {
-        if (userService.existsByUsername(request.getUsername()))
-            throw new RuntimeException("Username already exists");
-        if (userService.existsByEmail(request.getEmail()))
-            throw new RuntimeException(SIGN_UP_REFUSED);
+        refuseIfTaken(request);
 
         User user = new User();
         user.setUsername(request.getUsername());
@@ -45,11 +43,24 @@ public class AuthService {
         user.setLastName(request.getLastName());
         user.setIsActive(true);
 
-        User saved = userService.save(user);
+        User saved;
+        try {
+            saved = userService.save(user);
+        } catch (DataIntegrityViolationException ex) {
+            refuseIfTaken(request); // someone else took the name or address since the check above
+            throw ex;
+        }
 
         String token = jwtUtil.generateToken(saved);
 
         return new AuthResponse(token, saved.getId(), saved.getUsername(), saved.getEmail(), saved.getFirstName(), saved.getLastName());
+    }
+
+    private void refuseIfTaken(RegisterRequest request) {
+        if (userService.existsByUsername(request.getUsername()))
+            throw new RuntimeException("Username already exists");
+        if (userService.existsByEmail(request.getEmail()))
+            throw new RuntimeException(SIGN_UP_REFUSED);
     }
 
     public AuthResponse login(LoginRequest req) {
@@ -67,9 +78,7 @@ public class AuthService {
 
     /** Makes every token issued so far invalid. */
     public void logout(Authentication authentication) {
-        User user = getCurrentUser(authentication);
-        user.setTokenVersion(user.getTokenVersion() + 1);
-        userService.save(user);
+        userService.endSignIns(getCurrentUser(authentication).getId());
     }
 
     /**

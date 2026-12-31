@@ -38,4 +38,6 @@ public class UserService implements UserDetailsService {
     public boolean existsByEmail(String email) { return userRepository.existsByEmail(email); }
 
     public User save(User user) { return userRepository.save(user); }
+
+    public void endSignIns(Long userId) { userRepository.raiseTokenVersion(userId); }
 }

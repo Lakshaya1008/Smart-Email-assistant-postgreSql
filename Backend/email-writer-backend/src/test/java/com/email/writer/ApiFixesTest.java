@@ -51,7 +51,7 @@ class ApiFixesTest {
     @BeforeEach
     void registerFreshUser() throws Exception {
         gemini = MockRestServiceServer.createServer(restTemplate);
-        String name = "u" + UUID.randomUUID().toString().substring(0, 12);
+        String name = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 11);
         String body = mvc.perform(post("/api/v1/auth/register")
                         .with(r -> {
                             r.setRemoteAddr(name); // one address per account, so the sign-up limit stays out of the way

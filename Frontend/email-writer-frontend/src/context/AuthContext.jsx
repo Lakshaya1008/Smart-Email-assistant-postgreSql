@@ -1,5 +1,7 @@
 import React, { createContext, useState, useEffect, useRef } from 'react';
 import { authService } from '../services/authService';
+import { onSessionEnded } from '../services/api';
+import { draftBelongsTo, dropDraft } from '../utils/draft';
 import {
   getStoredToken, removeStoredToken,
   getStoredUser, setStoredUser, removeStoredUser
@@ -10,7 +12,10 @@ const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [sessionEnded, setSessionEnded] = useState(false); // shown on the sign-in screen
   const logoutTimerRef = useRef(null);
+  const userRef = useRef(null);
+  userRef.current = user;
 
   // ── Timer helpers ──────────────────────────────────────────────────────
 
@@ -21,20 +26,26 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Schedule a silent auto-logout at the exact millisecond the JWT expires.
-  // This replaces the previous behaviour where an expired token caused an
-  // abrupt 401 redirect mid-session, losing any unsaved work.
+  // The sign-in ran out or the server ended it: say so. What was typed is kept for when they are back.
+  const endSession = () => {
+    if (!userRef.current) return; // already signed out
+    forgetSignIn();
+    setSessionEnded(true);
+  };
+
+  // Sign out at the moment the JWT expires, not at the first request refused afterwards.
   const scheduleAutoLogout = (expiresAtMs) => {
     clearLogoutTimer();
     const delay = expiresAtMs - Date.now();
     if (delay > 0) {
-      logoutTimerRef.current = setTimeout(() => {
-        removeStoredToken();
-        removeStoredUser();
-        setUser(null);
-      }, delay);
+      logoutTimerRef.current = setTimeout(endSession, delay);
     }
   };
+
+  useEffect(() => {
+    onSessionEnded(endSession);
+    return () => onSessionEnded(() => {});
+  }, []);
 
   // ── Startup ────────────────────────────────────────────────────────────
 
@@ -62,9 +73,14 @@ export const AuthProvider = ({ children }) => {
         // Falls back to username-only for old sessions created before this fix.
         const storedUser = getStoredUser();
         if (storedUser && storedUser.username === payload.sub) {
-          setUser({ ...storedUser, token });
+          // Earlier versions saved the token in here too; write it back without.
+          const { token: copy, ...profile } = storedUser;
+          if (copy) setStoredUser(profile);
+          draftBelongsTo(profile.username);
+          setUser(profile);
         } else {
-          setUser({ username: payload.sub, token });
+          draftBelongsTo(payload.sub);
+          setUser({ username: payload.sub });
         }
 
         scheduleAutoLogout(expiresAtMs);
@@ -94,10 +110,11 @@ export const AuthProvider = ({ children }) => {
       username: response.username,
       email: response.email,
       firstName: response.firstName,
-      lastName: response.lastName,
-      token: response.token
+      lastName: response.lastName
     };
 
+    setSessionEnded(false);
+    draftBelongsTo(userObj.username);
     setUser(userObj);
     // Persist to localStorage so full user data survives page refresh
     setStoredUser(userObj);
@@ -122,10 +139,11 @@ export const AuthProvider = ({ children }) => {
       username: response.username,
       email: response.email,
       firstName: response.firstName,
-      lastName: response.lastName,
-      token: response.token
+      lastName: response.lastName
     };
 
+    setSessionEnded(false);
+    draftBelongsTo(userObj.username);
     setUser(userObj);
     setStoredUser(userObj);
 
@@ -149,6 +167,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     authService.logout();    // reads the token now, before it is removed below
+    dropDraft();             // signing out on purpose leaves nothing behind
     forgetSignIn();
   };
 
@@ -160,6 +179,7 @@ export const AuthProvider = ({ children }) => {
     register,
     logout,
     forgetSignIn,
+    sessionEnded,
     loading,
     isAuthenticated: !!user
   };

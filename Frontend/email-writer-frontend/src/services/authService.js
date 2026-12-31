@@ -39,7 +39,7 @@ class AuthService {
       
       return response;
     } catch (error) {
-      throw new Error(error.data?.reason || error.message || 'Registration failed');
+      throw new Error(error.data?.fieldErrors?.[0]?.message || error.data?.reason || error.message || 'Registration failed');
     }
   }
 

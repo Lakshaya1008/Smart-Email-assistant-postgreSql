@@ -44,6 +44,12 @@ public class RateLimiterService {
         return true;
     }
 
+    /** Removes the newest count of a bucket, for something that was counted and then did not happen. */
+    public void giveBack(String bucket) {
+        jdbc.update("DELETE FROM rate_limit_hits WHERE id = (SELECT id FROM rate_limit_hits "
+                + "WHERE bucket = ? ORDER BY at_millis DESC, id DESC LIMIT 1)", shorten(bucket));
+    }
+
     public int remaining(String bucket, int perMinute) {
         long since = System.currentTimeMillis() - ONE_MINUTE_MS;
         long used = hits.countByBucketAndAtMillisGreaterThan(shorten(bucket), since);

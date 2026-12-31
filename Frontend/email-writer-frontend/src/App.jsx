@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from './hooks/useAuth';
 import { useNotification } from './hooks/useNotification';
+import { navigate, usePath } from './hooks/usePath';
+import { useScreenFade } from './hooks/useScreenFade';
 
 // Components
 import Login from './components/Auth/Login';
@@ -14,19 +16,29 @@ import Statistics from './components/SavedReplies/Statistics';
 import Notification from './components/Common/Notification';
 import LoadingSpinner from './components/Common/LoadingSpinner';
 import Logo from './components/Common/Logo';
+import ThemeToggle from './components/Common/ThemeToggle';
+
+// Each screen's address. The first group needs a sign-in, the second is only for signed-out visitors.
+const SIGNED_IN = { '/home': 'generator', '/saved': 'saved', '/statistics': 'statistics' };
+const SIGNED_OUT = ['/login', '/register', '/forgot-password'];
+const pathOf = (view) => Object.keys(SIGNED_IN).find((path) => SIGNED_IN[path] === view);
 
 // The link in the reset mail ends in #reset=<token>.
 const tokenInAddress = () => new URLSearchParams(window.location.hash.slice(1)).get('reset');
 
 function App() {
-  const { user, loading: authLoading, forgetSignIn } = useAuth();
+  const { user, loading: authLoading, forgetSignIn, sessionEnded } = useAuth();
   const { notification } = useNotification();
-  const [currentView, setCurrentView] = useState('generator');
-  const [showLogin, setShowLogin] = useState(true);
   // So the generator can offer "save" again for a reply deleted under Saved Replies.
   const [deletedIds, setDeletedIds] = useState(new Set());
   const [resetToken, setResetToken] = useState(tokenInAddress);
-  const [forgot, setForgot] = useState(false);
+  const path = usePath();
+  // The screen a signed-out visitor asked for, to open after sign-in.
+  const from = SIGNED_IN[path] ? path : window.history.state?.from;
+  let page = path;
+  if (user && !SIGNED_IN[path]) page = SIGNED_IN[from] ? from : '/home';
+  if (!user && !SIGNED_OUT.includes(path)) page = '/login';
+  useScreenFade(authLoading ? null : resetToken ? 'new-password' : page);
 
   useEffect(() => {
     // Take the token out of the address bar and history, also when a link is pasted into an open tab.
@@ -41,6 +53,12 @@ function App() {
     return () => window.removeEventListener('hashchange', takeToken);
   }, []);
 
+  // Put the address of the screen being shown in the address bar. A reset link is left alone.
+  useEffect(() => {
+    if (authLoading || resetToken || page === window.location.pathname) return;
+    navigate(page, { replace: true, state: user ? null : { from } });
+  }, [authLoading, resetToken, path, page]);
+
   if (authLoading) {
     return (
         <div className="app-loading">
@@ -52,6 +70,7 @@ function App() {
 
   const brand = (
       <div className="auth-header">
+        <ThemeToggle />
         <h1><Logo size={44} />Answermark</h1>
         <p>See what an email asks, tap your answers and get the reply.</p>
       </div>
@@ -73,21 +92,29 @@ function App() {
             key={resetToken}
             token={resetToken}
             onSaved={forgetSignIn}
-            onDone={() => { setResetToken(null); setShowLogin(true); setForgot(false); }}
-            onAskAgain={() => { forgetSignIn(); setResetToken(null); setForgot(true); }}
+            onDone={() => { setResetToken(null); navigate('/login', { replace: true }); }}
+            onAskAgain={() => { forgetSignIn(); setResetToken(null); navigate('/forgot-password', { replace: true }); }}
         />
     );
   }
 
-  if (!user && forgot) {
-    return passwordScreen(<ForgotPassword onBack={() => setForgot(false)} />);
+  // Moving between the signed-out screens keeps the screen to open after sign-in.
+  const go = (to) => navigate(to, { state: { from } });
+
+  if (!user && page === '/forgot-password') {
+    return passwordScreen(<ForgotPassword onBack={() => go('/login')} />);
   }
 
   if (!user) {
+    const showLogin = page !== '/register';
     return (
         <div className="App">
           <div className="auth-container">
             {brand}
+
+            {sessionEnded && (
+                <p className="session-ended" role="status">Your sign-in ended. Sign in again to carry on.</p>
+            )}
 
             <figure className="example">
               <figcaption>An example</figcaption>
@@ -98,27 +125,30 @@ function App() {
             <div className="auth-toggle">
               <button
                   className={showLogin ? 'active' : ''}
-                  onClick={() => setShowLogin(true)}
+                  onClick={() => go('/login')}
               >
                 Login
               </button>
               <button
                   className={!showLogin ? 'active' : ''}
-                  onClick={() => setShowLogin(false)}
+                  onClick={() => go('/register')}
               >
                 Register
               </button>
             </div>
 
             <div className="auth-form">
-              {showLogin ? <Login onForgot={() => setForgot(true)} /> : <Register />}
+              {showLogin ? <Login onForgot={() => go('/forgot-password')} /> : <Register />}
             </div>
           </div>
 
-          {notification && <Notification {...notification} />}
+          {notification && <Notification key={notification.id} {...notification} />}
         </div>
     );
   }
+
+  const currentView = SIGNED_IN[page];
+  const showView = (view) => navigate(pathOf(view));
 
   const renderOtherView = () => {
     switch (currentView) {
@@ -126,7 +156,7 @@ function App() {
         return (
             <SavedReplies
                 onReplyDeleted={(id) => setDeletedIds(prev => new Set([...prev, id]))}
-                onViewChange={setCurrentView}
+                onViewChange={showView}
             />
         );
       case 'statistics':
@@ -138,7 +168,7 @@ function App() {
 
   return (
       <div className="App">
-        <Layout currentView={currentView} onViewChange={setCurrentView}>
+        <Layout currentView={currentView} onViewChange={showView}>
           {/* Stays mounted, so generated replies survive a visit to another screen. */}
           <div hidden={currentView !== 'generator'}>
             <EmailGenerator deletedIds={deletedIds} />
@@ -146,7 +176,7 @@ function App() {
           {renderOtherView()}
         </Layout>
 
-        {notification && <Notification {...notification} />}
+        {notification && <Notification key={notification.id} {...notification} />}
       </div>
   );
 }

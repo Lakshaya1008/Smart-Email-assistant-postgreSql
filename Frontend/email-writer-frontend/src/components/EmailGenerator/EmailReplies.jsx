@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { replyService } from '../../services/replyService';
 import { useNotification } from '../../hooks/useNotification';
 import { copyToClipboard } from '../../utils/helpers';
 import LoadingSpinner from '../Common/LoadingSpinner';
 import Modal from '../Common/Modal';
+import { animate } from '../../utils/motion';
 
 const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegenerate, loading, deletedIds }) => {
   const { showSuccess, showError } = useNotification();
@@ -11,6 +12,15 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
   const [savedIds, setSavedIds] = useState({}); // reply index -> id it was saved under
   const [expandedReply, setExpandedReply] = useState(null);
   const [showSummaryModal, setShowSummaryModal] = useState(false);
+
+  const list = useRef(null);
+
+  // Each new set of replies arrives card by card.
+  useLayoutEffect(() => {
+    if (!replies) return undefined;
+    return animate((gsap) => gsap.from(list.current.querySelectorAll('.reply-card'),
+        { opacity: 0, y: 12, duration: 0.3, stagger: 0.1, clearProps: 'opacity,transform' }));
+  }, [replies]);
 
   const isIndexSaved = (index) => index in savedIds && !deletedIds?.has(savedIds[index]);
 
@@ -74,7 +84,7 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
   if (!replies) return null;
 
   return (
-      <div className="email-replies">
+      <div className="email-replies" ref={list}>
         {/* Email Summary Section */}
         {replies.summary && (
             <div className="reply-card summary-card fade-in">

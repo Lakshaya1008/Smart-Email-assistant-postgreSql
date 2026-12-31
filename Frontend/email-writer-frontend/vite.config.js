@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  base: './',
+  base: '/', // screens have their own addresses, so assets load from the root
   envPrefix: 'REACT_APP_', // the variable names already set on hosting keep working
   build: { outDir: 'build' },
   server: {
