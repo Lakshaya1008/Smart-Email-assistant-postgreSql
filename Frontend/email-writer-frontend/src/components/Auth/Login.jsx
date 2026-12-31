@@ -31,7 +31,7 @@ const Login = ({ onForgot }) => {
 
     // Which names are allowed is a matter for sign-up; an account that exists must be able to sign in.
     if (!formData.username.trim()) {
-      newErrors.username = 'Username is required';
+      newErrors.username = 'Username or email is required';
     }
 
     if (!formData.password) {
@@ -79,7 +79,7 @@ const Login = ({ onForgot }) => {
       <form onSubmit={handleSubmit} className="auth-form">
         <div className="form-group">
           <label htmlFor="username" className="form-label">
-            Username
+            Username or email
           </label>
           <input
             type="text"
@@ -88,7 +88,7 @@ const Login = ({ onForgot }) => {
             value={formData.username}
             onChange={handleChange}
             className={`form-input ${errors.username ? 'error' : ''}`}
-            placeholder="Enter your username"
+            placeholder="Enter your username or email"
             disabled={loading}
             autoComplete="username"
           />
