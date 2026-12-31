@@ -11,6 +11,7 @@ import ForgotPassword from './components/Auth/ForgotPassword';
 import NewPassword from './components/Auth/NewPassword';
 import Layout from './components/Layout/Layout';
 import EmailGenerator from './components/EmailGenerator/EmailGenerator';
+import GuestTrial from './components/EmailGenerator/GuestTrial';
 import SavedReplies from './components/SavedReplies/SavedReplies';
 import Statistics from './components/SavedReplies/Statistics';
 import Notification from './components/Common/Notification';
@@ -20,7 +21,7 @@ import ThemeToggle from './components/Common/ThemeToggle';
 
 // Each screen's address. The first group needs a sign-in, the second is only for signed-out visitors.
 const SIGNED_IN = { '/home': 'generator', '/saved': 'saved', '/statistics': 'statistics' };
-const SIGNED_OUT = ['/login', '/register', '/forgot-password'];
+const SIGNED_OUT = ['/login', '/register', '/forgot-password', '/try'];
 const pathOf = (view) => Object.keys(SIGNED_IN).find((path) => SIGNED_IN[path] === view);
 
 // The link in the reset mail ends in #reset=<token>.
@@ -32,6 +33,8 @@ function App() {
   // So the generator can offer "save" again for a reply deleted under Saved Replies.
   const [deletedIds, setDeletedIds] = useState(new Set());
   const [resetToken, setResetToken] = useState(tokenInAddress);
+  // Once opened, the free trial stays mounted until a sign-in, so its answers survive a look at another screen.
+  const [trying, setTrying] = useState(false);
   const path = usePath();
   // The screen a signed-out visitor asked for, to open after sign-in.
   const from = SIGNED_IN[path] ? path : window.history.state?.from;
@@ -39,6 +42,8 @@ function App() {
   if (user && !SIGNED_IN[path]) page = SIGNED_IN[from] ? from : '/home';
   if (!user && !SIGNED_OUT.includes(path)) page = '/login';
   useScreenFade(authLoading ? null : resetToken ? 'new-password' : page);
+  const tryOpen = !user && (trying || page === '/try');
+  if (!authLoading && tryOpen !== trying) setTrying(tryOpen);
 
   useEffect(() => {
     // Take the token out of the address bar and history, also when a link is pasted into an open tab.
@@ -101,46 +106,65 @@ function App() {
   // Moving between the signed-out screens keeps the screen to open after sign-in.
   const go = (to) => navigate(to, { state: { from } });
 
-  if (!user && page === '/forgot-password') {
-    return passwordScreen(<ForgotPassword onBack={() => go('/login')} />);
-  }
-
   if (!user) {
     const showLogin = page !== '/register';
     return (
         <div className="App">
-          <div className="auth-container">
-            {brand}
+          {trying && (
+              <div hidden={page !== '/try'}>
+                <GuestTrial onSignIn={() => go('/login')} onRegister={() => go('/register')} />
+              </div>
+          )}
 
-            {sessionEnded && (
-                <p className="session-ended" role="status">Your sign-in ended. Sign in again to carry on.</p>
-            )}
+          {page === '/forgot-password' && (
+              <div className="auth-container">
+                {brand}
+                <ForgotPassword onBack={() => go('/login')} />
+              </div>
+          )}
 
-            <figure className="example">
-              <figcaption>An example</figcaption>
-              <p>Hi Sam, <span className="mark mark-0 done">can you move our demo to Friday?</span></p>
-              <p className="example-answer">You tap <strong>Yes, Friday</strong>. The reply says: “Friday works for the demo.”</p>
-            </figure>
+          {(page === '/login' || page === '/register') && (
+              <div className="auth-container">
+                {brand}
 
-            <div className="auth-toggle">
-              <button
-                  className={showLogin ? 'active' : ''}
-                  onClick={() => go('/login')}
-              >
-                Login
-              </button>
-              <button
-                  className={!showLogin ? 'active' : ''}
-                  onClick={() => go('/register')}
-              >
-                Register
-              </button>
-            </div>
+                {sessionEnded && (
+                    <p className="session-ended" role="status">Your sign-in ended. Sign in again to carry on.</p>
+                )}
 
-            <div className="auth-form">
-              {showLogin ? <Login onForgot={() => go('/forgot-password')} /> : <Register />}
-            </div>
-          </div>
+                <figure className="example">
+                  <figcaption>An example</figcaption>
+                  <p>Hi Sam, <span className="mark mark-0 done">can you move our demo to Friday?</span></p>
+                  <p className="example-answer">You tap <strong>Yes, Friday</strong>. The reply says: “Friday works for the demo.”</p>
+                </figure>
+
+                {/* Not offered to someone whose sign-in just ended: they have an account, and a draft in it. */}
+                {!sessionEnded && (
+                    <button type="button" className="btn btn-secondary btn-full-width btn-large try-free"
+                            onClick={() => go('/try')}>
+                      Try it free, no account
+                    </button>
+                )}
+
+                <div className="auth-toggle">
+                  <button
+                      className={showLogin ? 'active' : ''}
+                      onClick={() => go('/login')}
+                  >
+                    Login
+                  </button>
+                  <button
+                      className={!showLogin ? 'active' : ''}
+                      onClick={() => go('/register')}
+                  >
+                    Register
+                  </button>
+                </div>
+
+                <div className="auth-form">
+                  {showLogin ? <Login onForgot={() => go('/forgot-password')} /> : <Register />}
+                </div>
+              </div>
+          )}
 
           {notification && <Notification key={notification.id} {...notification} />}
         </div>

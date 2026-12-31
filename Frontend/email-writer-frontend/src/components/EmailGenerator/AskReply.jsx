@@ -36,7 +36,7 @@ const Letter = ({ text, asks, picks }) => {
 };
 
 // The answers live with the caller, so they outlast this screen being put away for a while.
-const AskReply = ({ result, request, answers, onAnswers, onBack, onDrafts, deletedIds }) => {
+const AskReply = ({ result, request, answers, onAnswers, onBack, onDrafts, deletedIds, canSave }) => {
   const { showSuccess, showError } = useNotification();
   const { user } = useAuth();
   // picks: ask index -> option index. typed: the reply once edited by hand, with the picks it started from.
@@ -175,10 +175,12 @@ const AskReply = ({ result, request, answers, onAnswers, onBack, onDrafts, delet
             <button type="button" className="btn btn-primary btn-large" onClick={copy} disabled={!reply.trim()}>
               Copy reply
             </button>
-            <button type="button" className="btn btn-secondary" onClick={save}
-                    disabled={!reply.trim() || saving || isSaved}>
-              {saving ? 'Saving...' : isSaved ? 'Saved' : 'Save reply'}
-            </button>
+            {canSave && (
+              <button type="button" className="btn btn-secondary" onClick={save}
+                      disabled={!reply.trim() || saving || isSaved}>
+                {saving ? 'Saving...' : isSaved ? 'Saved' : 'Save reply'}
+              </button>
+            )}
             <button type="button" className="btn btn-link" onClick={onDrafts}>
               Generate three replies instead
             </button>

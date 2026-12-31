@@ -226,6 +226,17 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--button);
 .auth-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
 .auth-toggle button.active { background: var(--chosen); color: var(--chosen-text); }
 
+/* ── Free trial ──────────────────────────────────────── */
+
+.try-free { margin-bottom: 20px; }
+.guest-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.guest-bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.guest-bar-actions .theme-toggle { margin: 0; }
+.guest-note { color: var(--muted); border-bottom: 3px double var(--line); padding-bottom: 12px; }
+.free-tries { margin: 16px 0; }
+.free-tries p { margin: 0 0 6px; }
+.free-tries-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* ── Writing screen ──────────────────────────────────── */
 
 .screen-title, .page-title { font-size: 34px; color: var(--heading); }

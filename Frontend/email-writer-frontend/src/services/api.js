@@ -107,6 +107,7 @@ class ApiService {
         headers,
         body: JSON.stringify(data),
         signal: controller.signal,
+        credentials: options.credentials, // the free trial's cookie; signed-in requests send none
       });
 
       clearTimeout(timeoutId);

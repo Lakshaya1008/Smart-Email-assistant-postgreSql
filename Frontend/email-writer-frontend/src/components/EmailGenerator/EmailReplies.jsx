@@ -6,7 +6,7 @@ import LoadingSpinner from '../Common/LoadingSpinner';
 import Modal from '../Common/Modal';
 import { animate } from '../../utils/motion';
 
-const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegenerate, loading, deletedIds }) => {
+const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegenerate, loading, deletedIds, canSave }) => {
   const { showSuccess, showError } = useNotification();
   const [savingIndex, setSavingIndex] = useState(null);
   const [savedIds, setSavedIds] = useState({}); // reply index -> id it was saved under
@@ -182,14 +182,16 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                       >
                         Copy
                       </button>
-                      <button
-                          onClick={() => handleSaveReply(reply, index)}
-                          className={`action-btn ${isSaved ? 'saved' : ''}`}
-                          disabled={savingIndex === index}
-                          title={isSaved ? 'Already saved' : 'Save reply'}
-                      >
-                        {savingIndex === index ? 'Saving...' : isSaved ? 'Saved' : 'Save'}
-                      </button>
+                      {canSave && (
+                        <button
+                            onClick={() => handleSaveReply(reply, index)}
+                            className={`action-btn ${isSaved ? 'saved' : ''}`}
+                            disabled={savingIndex === index}
+                            title={isSaved ? 'Already saved' : 'Save reply'}
+                        >
+                          {savingIndex === index ? 'Saving...' : isSaved ? 'Saved' : 'Save'}
+                        </button>
+                      )}
                       <button
                           onClick={() => handleExpandReply(reply, index)}
                           className="action-btn"
@@ -227,26 +229,28 @@ const EmailReplies = ({ replies, originalEmail, onRegenerate, onClear, canRegene
                   >
                     Copy to Clipboard
                   </button>
-                  <button
-                      onClick={() => handleSaveReply(expandedReply.reply, expandedReply.index)}
-                      className="btn btn-primary"
-                      disabled={savingIndex === expandedReply.index || isIndexSaved(expandedReply.index)}
-                  >
-                    {savingIndex === expandedReply.index ? (
-                        <>
-                          <LoadingSpinner size="small" />
-                          Saving...
-                        </>
-                    ) : isIndexSaved(expandedReply.index) ? (
-                        <>
-                          Saved
-                        </>
-                    ) : (
-                        <>
-                          Save Reply
-                        </>
-                    )}
-                  </button>
+                  {canSave && (
+                    <button
+                        onClick={() => handleSaveReply(expandedReply.reply, expandedReply.index)}
+                        className="btn btn-primary"
+                        disabled={savingIndex === expandedReply.index || isIndexSaved(expandedReply.index)}
+                    >
+                      {savingIndex === expandedReply.index ? (
+                          <>
+                            <LoadingSpinner size="small" />
+                            Saving...
+                          </>
+                      ) : isIndexSaved(expandedReply.index) ? (
+                          <>
+                            Saved
+                          </>
+                      ) : (
+                          <>
+                            Save Reply
+                          </>
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
             </Modal>

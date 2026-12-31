@@ -31,6 +31,11 @@ export const API_ENDPOINTS = {
     ASKS:            '/api/v1/email/asks',
     PING:            '/api/v1/email/ping'
   },
+  GUEST: {
+    ASKS:       '/api/v1/guest/asks',
+    GENERATE:   '/api/v1/guest/generate',
+    REGENERATE: '/api/v1/guest/regenerate'
+  },
   REPLIES: {
     SAVE:      '/api/v1/replies/save',
     HISTORY:   '/api/v1/replies/history',
