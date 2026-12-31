@@ -15,9 +15,20 @@ const Glow = ({ field, text, start, length, colour, onDone }) => {
       width: `${box.clientWidth}px`,
       height: `${box.clientHeight}px`
     });
-    layer.current.scrollTop = box.scrollTop;
-    return animate((gsap) => gsap.to(layer.current.querySelector('mark'),
-        { opacity: 0, delay: 0.5, duration: 1, onComplete: onDone }));
+    const over = layer.current;
+    const mark = over.querySelector('mark');
+    // In a long reply the new words can be out of sight: bring them into the box.
+    if (mark.offsetTop < box.scrollTop || mark.offsetTop + mark.offsetHeight > box.scrollTop + box.clientHeight) {
+      box.scrollTop = Math.max(0, mark.offsetTop - box.clientHeight / 3);
+    }
+    const follow = () => { over.scrollTop = box.scrollTop; };
+    follow();
+    box.addEventListener('scroll', follow);
+    const undo = animate((gsap) => gsap.to(mark, { opacity: 0, delay: 0.5, duration: 1, onComplete: onDone }));
+    return () => {
+      box.removeEventListener('scroll', follow);
+      undo?.();
+    };
   }, []);
 
   return (

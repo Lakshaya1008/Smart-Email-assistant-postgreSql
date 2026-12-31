@@ -27,7 +27,7 @@ const pathOf = (view) => Object.keys(SIGNED_IN).find((path) => SIGNED_IN[path] =
 const tokenInAddress = () => new URLSearchParams(window.location.hash.slice(1)).get('reset');
 
 function App() {
-  const { user, loading: authLoading, forgetSignIn } = useAuth();
+  const { user, loading: authLoading, forgetSignIn, sessionEnded } = useAuth();
   const { notification } = useNotification();
   // So the generator can offer "save" again for a reply deleted under Saved Replies.
   const [deletedIds, setDeletedIds] = useState(new Set());
@@ -38,7 +38,7 @@ function App() {
   let page = path;
   if (user && !SIGNED_IN[path]) page = SIGNED_IN[from] ? from : '/home';
   if (!user && !SIGNED_OUT.includes(path)) page = '/login';
-  useScreenFade(resetToken ? 'new-password' : page);
+  useScreenFade(authLoading ? null : resetToken ? 'new-password' : page);
 
   useEffect(() => {
     // Take the token out of the address bar and history, also when a link is pasted into an open tab.
@@ -111,6 +111,10 @@ function App() {
         <div className="App">
           <div className="auth-container">
             {brand}
+
+            {sessionEnded && (
+                <p className="session-ended" role="status">Your sign-in ended. Sign in again to carry on.</p>
+            )}
 
             <figure className="example">
               <figcaption>An example</figcaption>

@@ -1,5 +1,9 @@
 import { API_BASE_URL } from '../utils/constants';
-import { getStoredToken, removeStoredToken } from '../utils/storage';
+import { getStoredToken, removeStoredToken, removeStoredUser } from '../utils/storage';
+
+// Told when the server ends the sign-in, so the screens can change without reloading the page.
+let sessionEnded = () => {};
+export const onSessionEnded = (listener) => { sessionEnded = listener; };
 
 // A server that has been idle takes about 140 seconds to wake, and a busy AI can add up to 100 more.
 const WAIT_MS = 240000;
@@ -26,10 +30,15 @@ class ApiService {
   }
 
   // Handle API responses
-  async handleResponse(response) {
+  async handleResponse(response, headers) {
     if (response.status === 401) {
-      removeStoredToken();
-      window.location.reload(); // keeps the address, so signing in again comes back here
+      // Only the sign-in this request was sent with has ended. A newer one made since then stays.
+      const sent = headers.Authorization?.slice('Bearer '.length);
+      if (sent && (getStoredToken() ?? sent) === sent) {
+        removeStoredToken();
+        removeStoredUser();
+        sessionEnded();
+      }
       throw new Error('Authentication failed. Please login again.');
     }
 
@@ -58,6 +67,7 @@ class ApiService {
     const timeout = options.timeout || WAIT_MS;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
+    const headers = this.getHeaders(options.includeAuth !== false);
     try {
       const url = new URL(endpoint, this.baseURL || window.location.origin);
 
@@ -69,12 +79,12 @@ class ApiService {
 
       const response = await fetch(url.toString(), {
         method: 'GET',
-        headers: this.getHeaders(options.includeAuth !== false),
+        headers,
         signal: controller.signal,
       });
 
       clearTimeout(timeoutId);
-      return this.handleResponse(response);
+      return this.handleResponse(response, headers);
     } catch (error) {
       clearTimeout(timeoutId);
       if (error.name === 'AbortError') {
@@ -90,16 +100,17 @@ class ApiService {
     const timeout = options.timeout || WAIT_MS;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
+    const headers = this.getHeaders(options.includeAuth !== false);
     try {
       const response = await fetch(`${this.baseURL}${endpoint}`, {
         method: 'POST',
-        headers: this.getHeaders(options.includeAuth !== false),
+        headers,
         body: JSON.stringify(data),
         signal: controller.signal,
       });
 
       clearTimeout(timeoutId);
-      return this.handleResponse(response);
+      return this.handleResponse(response, headers);
     } catch (error) {
       clearTimeout(timeoutId);
       if (error.name === 'AbortError') {
@@ -115,16 +126,17 @@ class ApiService {
     const timeout = options.timeout || WAIT_MS;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
+    const headers = this.getHeaders(options.includeAuth !== false);
     try {
       const response = await fetch(`${this.baseURL}${endpoint}`, {
         method: 'PUT',
-        headers: this.getHeaders(options.includeAuth !== false),
+        headers,
         body: JSON.stringify(data),
         signal: controller.signal,
       });
 
       clearTimeout(timeoutId);
-      return this.handleResponse(response);
+      return this.handleResponse(response, headers);
     } catch (error) {
       clearTimeout(timeoutId);
       if (error.name === 'AbortError') {
@@ -140,15 +152,16 @@ class ApiService {
     const timeout = options.timeout || WAIT_MS;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
+    const headers = this.getHeaders(options.includeAuth !== false);
     try {
       const response = await fetch(`${this.baseURL}${endpoint}`, {
         method: 'DELETE',
-        headers: this.getHeaders(options.includeAuth !== false),
+        headers,
         signal: controller.signal,
       });
 
       clearTimeout(timeoutId);
-      return this.handleResponse(response);
+      return this.handleResponse(response, headers);
     } catch (error) {
       clearTimeout(timeoutId);
       if (error.name === 'AbortError') {

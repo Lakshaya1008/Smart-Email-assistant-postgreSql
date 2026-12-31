@@ -1,17 +1,18 @@
 import React, { useImperativeHandle, useState, useEffect } from 'react';
 import { EMAIL_TONES, LANGUAGE_OPTIONS } from '../../utils/constants';
 import { rateLimiter } from '../../utils/rateLimiter';
+import { keptDraft, keepDraft } from '../../utils/draft';
 
-const EmailForm = ({ ref, onFindAsks, onGenerate, loading }) => {
-  const [formData, setFormData] = useState({
-    subject: '',
-    emailContent: '',
-    replyNotes: '',
-    tone: 'professional',
-    language: 'en'
-  });
+const EMPTY = { subject: '', emailContent: '', replyNotes: '', tone: 'professional', language: 'en' };
+
+const EmailForm = ({ ref, onFindAsks, onGenerate, onReturn, loading }) => {
+  const [formData, setFormData] = useState(() => keptDraft() ?? EMPTY);
   const [errors, setErrors] = useState({});
   const [rateLimitStatus, setRateLimitStatus] = useState(null);
+
+  useEffect(() => {
+    keepDraft(formData);
+  }, [formData]);
 
   // Lift the block once its wait is over, so the button does not stay disabled.
   useEffect(() => {
@@ -62,15 +63,16 @@ const EmailForm = ({ ref, onFindAsks, onGenerate, loading }) => {
   });
 
   const send = (action) => {
-    if (!validateForm()) return;
+    if (!validateForm()) return 'Check the email form, then try again.';
 
     // Rate limit check happens once here at submit time — correct placement
     const canRequest = rateLimiter.canMakeRequest(formData.emailContent, formData.subject);
     setRateLimitStatus(canRequest);
-    if (!canRequest.canProceed) return;
+    if (!canRequest.canProceed) return warningFor(canRequest)?.message;
 
     rateLimiter.recordRequest(formData.emailContent, formData.subject);
     action(currentRequest());
+    return null;
   };
 
   // Regenerate asks for the form as it is now. Null means something is missing, and the form says what.
@@ -81,18 +83,20 @@ const EmailForm = ({ ref, onFindAsks, onGenerate, loading }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    // Going back to an email already read sends nothing, so it uses none of the limit.
+    if (validateForm() && onReturn?.(currentRequest())) return;
     send(onFindAsks);
   };
 
   const handleClear = () => {
-    setFormData({ subject: '', emailContent: '', replyNotes: '', tone: 'professional', language: 'en' });
+    setFormData(EMPTY);
     setErrors({});
     setRateLimitStatus(null);
   };
 
-  const getRateLimitWarning = () => {
-    if (!rateLimitStatus || rateLimitStatus.canProceed) return null;
-    const { reasons, timeUntilReset } = rateLimitStatus;
+  const warningFor = (status) => {
+    if (!status || status.canProceed) return null;
+    const { reasons, timeUntilReset } = status;
     if (reasons.dailyLimitReached) {
       return { type: 'error', message: `Daily API limit reached (200 requests). Resets in ${timeUntilReset.daily} hours.` };
     }
@@ -105,7 +109,7 @@ const EmailForm = ({ ref, onFindAsks, onGenerate, loading }) => {
     return null;
   };
 
-  const warning = getRateLimitWarning();
+  const warning = warningFor(rateLimitStatus);
   const canSubmit = !loading && (!rateLimitStatus || rateLimitStatus.canProceed);
 
   return (

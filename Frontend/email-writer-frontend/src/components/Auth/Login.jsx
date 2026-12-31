@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useNotification } from '../../hooks/useNotification';
-import { validateUsername, validatePassword } from '../../utils/helpers';
+import { validatePassword } from '../../utils/helpers';
 import LoadingSpinner from '../Common/LoadingSpinner';
 
 const Login = ({ onForgot }) => {
@@ -29,10 +29,9 @@ const Login = ({ onForgot }) => {
   const validateForm = () => {
     const newErrors = {};
 
+    // Which names are allowed is a matter for sign-up; an account that exists must be able to sign in.
     if (!formData.username.trim()) {
       newErrors.username = 'Username is required';
-    } else if (!validateUsername(formData.username)) {
-      newErrors.username = 'Username must be 3-50 characters and contain only letters, numbers, and underscores';
     }
 
     if (!formData.password) {

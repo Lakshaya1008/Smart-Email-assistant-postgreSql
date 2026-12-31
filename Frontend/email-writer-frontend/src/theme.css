@@ -260,6 +260,8 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--button);
 .your-reply { display: flex; flex-direction: column; gap: 10px; border-top: 3px double var(--line); padding-top: 16px; }
 .your-reply label { font-family: var(--display); font-size: 26px; font-weight: 700; }
 .reply-status { color: var(--muted); margin: 0; }
+.ask-note { color: var(--muted); margin: 0 0 8px; }
+.session-ended { font-weight: 600; margin: 0; text-align: center; }
 .your-reply textarea, .glow-layer { font-size: 19px; line-height: 1.6; }
 
 .reply-box { position: relative; display: flex; flex-direction: column; }
