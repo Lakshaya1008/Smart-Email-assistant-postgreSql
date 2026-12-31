@@ -24,7 +24,7 @@
 - 🎭 **Six tones** and 🌍 **five reply languages** (English, Spanish, French, German, Hindi)
 - 💾 **Saved replies**: search, filter by tone, date or favourites, delete, and export to CSV
 - 📊 **Statistics**: totals, favourites, last 30 days, tones used and common subjects
-- 🔐 **Accounts**: sign-up, sign-in and sign-out that also ends the sign-in on the server
+- 🔐 **Accounts**: sign-up, sign-in with a username or email, and sign-out that also ends the sign-in on the server
 - 🔑 **Forgot password**: a reset link by email that works once, for 30 minutes (needs the mail settings below)
 - 🚦 **Limits**: on sign-in attempts and on AI requests, per user and for the whole app
 - 🌗 **Light and dark themes**: switch before or after signing in
