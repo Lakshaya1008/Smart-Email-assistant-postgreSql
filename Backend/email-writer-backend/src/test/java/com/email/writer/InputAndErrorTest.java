@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -110,6 +111,53 @@ class InputAndErrorTest {
         assertThat(log.getAll())
                 .contains("Validation failed", "Password must be 6 to 72 characters")
                 .doesNotContain(tooShort, tooLong);
+    }
+
+    @Test
+    void nothingTypedAtSignInOrInAnEmailReachesTheLog(CapturedOutput log) throws Exception {
+        MockRestServiceServer gemini = MockRestServiceServer.createServer(restTemplate);
+        gemini.expect(ExpectedCount.manyTimes(), anything()).andRespond(withSuccess(
+                mapper.writeValueAsString(Map.of("candidates", List.of(Map.of("content", Map.of("parts",
+                        List.of(Map.of("text", "REPLY 1: a\nREPLY 2: b\nREPLY 3: c"))), "finishReason", "STOP")))),
+                MediaType.APPLICATION_JSON));
+        // A password typed into the username box.
+        mvc.perform(json(post("/api/v1/auth/login"), Map.of("username", "Typed_Secret_81", "password", "x"))
+                        .with(r -> {
+                            r.setRemoteAddr(UUID.randomUUID().toString());
+                            return r;
+                        }))
+                .andExpect(status().isBadRequest());
+        for (String address : List.of("generate", "regenerate")) {
+            generate(address, Map.of("emailContent", "hello", "subject", "Biopsy results zq7"))
+                    .andExpect(status().isOk());
+        }
+        // Not JSON: the password has no quotes.
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"sam\",\"password\":unquotedSecret42}"))
+                .andExpect(status().isBadRequest());
+
+        assertThat(log.getAll())
+                .contains("Email generate for user", "Unreadable request")
+                .doesNotContain("Typed_Secret_81", "Biopsy results zq7", "unquotedSecret42");
+    }
+
+    @Test
+    void namesAndAddressesTooLongToStoreAreRefusedPolitely() throws Exception {
+        String longName = "n".repeat(256);
+        String longEmail = "a".repeat(60) + "@" + ("b".repeat(60) + ".").repeat(4) + "com";
+        for (Map<String, String> tooLong : List.of(
+                Map.of("firstName", longName), Map.of("lastName", longName), Map.of("email", longEmail))) {
+            Map<String, String> body = new HashMap<>(Map.of(
+                    "username", "longname", "email", "longname@example.com", "password", "secret123"));
+            body.putAll(tooLong);
+            mvc.perform(json(post("/api/v1/auth/register"), body)
+                            .with(r -> {
+                                r.setRemoteAddr(UUID.randomUUID().toString());
+                                return r;
+                            }))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("validation_error"));
+        }
     }
 
     @Test

@@ -40,8 +40,9 @@ public class AuthController {
         if (!limits.allowSignUp(http.getRemoteAddr())) {
             return tooManyTries();
         }
-        log.info("Register attempt for username: {}", request.getUsername());
         AuthResponse res = authService.register(request);
+        // Logged by number, and only once it succeeded: what is typed into a box can be a password.
+        log.info("Account created: user {}", res.getId());
         return ResponseEntity.ok(res);
     }
 
@@ -51,8 +52,8 @@ public class AuthController {
         if (!limits.allowSignIn(request.getUsername(), http.getRemoteAddr())) {
             return tooManyTries();
         }
-        log.info("Login attempt for username: {}", request.getUsername());
         AuthResponse res = authService.login(request);
+        log.info("Signed in: user {}", res.getId());
         return ResponseEntity.ok(res);
     }
 
@@ -69,7 +70,8 @@ public class AuthController {
                     "message", "Password reset isn't available right now. Please try again later."));
         }
         String email = request.getEmail().trim();
-        applicationTaskExecutor.execute(() -> passwordResets.sendLink(email));
+        String address = http.getRemoteAddr(); // read now: the request is gone by the time the mail goes
+        applicationTaskExecutor.execute(() -> passwordResets.sendLink(email, address));
         return ResponseEntity.ok(Map.of("message", "If an account uses that email, a link is on its way."));
     }
 

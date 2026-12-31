@@ -55,8 +55,7 @@ public class SavedReplyService {
 
     @Transactional
     public SavedReply saveReply(SaveReplyRequest req, User user) {
-        log.debug("Saving reply for user {} with subject '{}'",
-                user.getUsername(), req.getEmailSubject());
+        log.debug("Saving reply for user {}", user.getUsername());
 
         SavedReply sr = new SavedReply(
                 user,

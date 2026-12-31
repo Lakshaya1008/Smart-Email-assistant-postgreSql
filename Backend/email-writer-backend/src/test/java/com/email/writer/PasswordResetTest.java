@@ -2,8 +2,11 @@ package com.email.writer;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.task.SyncTaskExecutor;
 import org.springframework.core.task.TaskExecutor;
@@ -21,6 +24,7 @@ import org.springframework.web.client.RestTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.net.SocketTimeoutException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +36,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -44,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.website-url=https://site.example/"
 })
 @AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
 class PasswordResetTest {
 
     @Autowired private MockMvc mvc;
@@ -205,6 +211,46 @@ class PasswordResetTest {
                 .contains("https://site.example/#reset=");
     }
 
+    @Test
+    void someoneElseAskingCannotUseUpTheOwnersRequests() throws Exception {
+        Account account = register();
+        for (int i = 0; i < 4; i++) {
+            forgotFrom("203.0.113.7", account.email).andExpect(status().isOk());
+            aMinutePasses();
+        }
+        assertThat(mails).hasSize(3); // the stranger's own allowance for this inbox
+
+        forgot(account.email).andExpect(status().isOk());
+
+        assertThat(mails).hasSize(4);
+    }
+
+    @Test
+    void aMailThatFailsKeepsTheEarlierLinkAndUsesUpNoTry(CapturedOutput log) throws Exception {
+        Account account = register();
+        String earlier = askForLink(account.email);
+        aMinutePasses();
+        brevoAnswers(withServerError());
+        for (int i = 0; i < 3; i++) {
+            forgot(account.email).andExpect(status().isOk());
+        }
+        assertThat(log.getAll()).contains("the mail service answered 500").doesNotContain(account.email);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM rate_limit_hits WHERE bucket LIKE 'forgot-mail%'",
+                Integer.class)).isEqualTo(2); // the one mail that did go
+
+        reset(earlier, "brand-new-pass").andExpect(status().isOk());
+    }
+
+    @Test
+    void aMailThatGetsNoAnswerInTimeStillHasAWorkingLink() throws Exception {
+        Account account = register();
+        brevoAnswers(withException(new SocketTimeoutException("Read timed out")));
+
+        String link = askForLink(account.email);
+
+        reset(link, "brand-new-pass").andExpect(status().isOk());
+    }
+
     /* ── Helpers ─────────────────────────────────────────────────────── */
 
     private record Account(String name, String email, String token) {
@@ -248,6 +294,19 @@ class PasswordResetTest {
 
     private ResultActions forgot(String email) throws Exception {
         return mvc.perform(json(post("/api/v1/auth/password/forgot"), Map.of("email", email)));
+    }
+
+    private ResultActions forgotFrom(String from, String email) throws Exception {
+        return mvc.perform(post("/api/v1/auth/password/forgot").contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("email", email)))
+                .with(r -> {
+                    r.setRemoteAddr(from);
+                    return r;
+                }));
+    }
+
+    private void aMinutePasses() {
+        jdbc.execute("UPDATE rate_limit_hits SET at_millis = at_millis - 61000");
     }
 
     private ResultActions reset(String token, String password) throws Exception {

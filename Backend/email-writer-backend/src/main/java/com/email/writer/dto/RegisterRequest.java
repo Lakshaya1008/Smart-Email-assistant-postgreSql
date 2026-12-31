@@ -39,6 +39,7 @@ public class RegisterRequest {
      */
     @Email(message = "Email must be valid")
     @NotBlank(message = "Email is required")
+    @Size(max = 255, message = "Email must not exceed 255 characters")
     private String email;
 
     /**
@@ -57,10 +58,12 @@ public class RegisterRequest {
     /**
      * First name (optional)
      */
+    @Size(max = 255, message = "First name must not exceed 255 characters")
     private String firstName;
 
     /**
      * Last name (optional)
      */
+    @Size(max = 255, message = "Last name must not exceed 255 characters")
     private String lastName;
 }

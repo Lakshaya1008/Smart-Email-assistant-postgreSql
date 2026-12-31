@@ -40,7 +40,7 @@ public class EmailGeneratorService {
     // The asks come back as JSON, so the website can show each one with its own answers.
     private static final Map<String, Object> JSON_CONFIG =
             Map.of("maxOutputTokens", 8192, "responseMimeType", "application/json");
-    private static final int MAX_ASKS = 6;
+    private static final int MAX_ASKS = 12;
     private static final int MAX_OPTIONS = 3;
 
     // A busy model (503) is tried again a few seconds apart, then the lighter model once.
@@ -327,8 +327,8 @@ public class EmailGeneratorService {
 
         List<Map<String, Object>> asks = new ArrayList<>();
         List<int[]> marked = new ArrayList<>();
+        int leftOut = 0;
         for (JsonNode item : found) {
-            if (asks.size() == MAX_ASKS) break;
             String question = text(item, "question", 200);
             List<Map<String, String>> options = new ArrayList<>();
             for (JsonNode option : item.path("options")) {
@@ -339,8 +339,12 @@ public class EmailGeneratorService {
                     options.add(Map.of("label", label, "sentence", sentence));
                 }
             }
-            // One answer is no choice.
-            if (question.isEmpty() || options.size() < 2) continue;
+            // An ask is listed even without ready answers, so the user knows the email asks it.
+            // One with no question to show, or past the cap, is counted instead of vanishing.
+            if (question.isEmpty() || asks.size() == MAX_ASKS) {
+                leftOut++;
+                continue;
+            }
 
             Map<String, Object> ask = new LinkedHashMap<>();
             ask.put("question", question);
@@ -360,7 +364,8 @@ public class EmailGeneratorService {
                 "summary", text(root, "summary", 1000),
                 "greeting", text(root, "greeting", 200),
                 "signoff", text(root, "signoff", 200),
-                "asks", asks);
+                "asks", asks,
+                "leftOut", leftOut);
     }
 
     private static String text(JsonNode node, String field, int max) {

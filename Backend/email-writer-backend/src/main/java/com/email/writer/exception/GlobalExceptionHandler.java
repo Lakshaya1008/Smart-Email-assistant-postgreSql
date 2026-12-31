@@ -112,7 +112,8 @@ public class GlobalExceptionHandler {
     /** A body that is not valid JSON, or a value of the wrong type in the address. */
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<?> handleUnreadable(Exception ex) {
-        log.warn("Unreadable request: {}", ex.getMessage());
+        // The kind only: the parser's message quotes the body it could not read.
+        log.warn("Unreadable request: {}", ex.getClass().getSimpleName());
         return ResponseEntity.badRequest().body(Map.of(
                 "error", "bad_request",
                 "message", "The request could not be read."

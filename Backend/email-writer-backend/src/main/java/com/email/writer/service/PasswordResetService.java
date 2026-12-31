@@ -13,8 +13,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -58,17 +61,35 @@ public class PasswordResetService {
     }
 
     /** Mails a link to each account with this address, if there is one and the limits allow it. */
-    public void sendLink(String email) {
+    public void sendLink(String email, String address) {
         try {
             List<User> found = users.findAllByEmailIgnoreCase(email).stream().filter(User::isEnabled).toList();
-            if (found.isEmpty() || !limits.allowResetMail(email)) {
+            if (found.isEmpty() || !limits.allowResetMail(email, address)) {
                 return;
             }
-            found.forEach(this::mailLinkTo);
+            int sent = 0;
+            for (User user : found) {
+                try {
+                    mailLinkTo(user);
+                    sent++;
+                } catch (Exception ex) {
+                    log.error("Password reset mail failed: {}", kindOf(ex));
+                }
+            }
+            if (sent == 0) {
+                limits.returnResetMail(email, address);
+            }
         } catch (Exception ex) {
-            // Nobody is waiting for this. The exception's text could hold the address, so log its kind only.
-            log.error("Password reset mail failed: {}", ex.getClass().getSimpleName());
+            // Nobody is waiting for this.
+            log.error("Password reset mail failed: {}", kindOf(ex));
         }
+    }
+
+    /** What went wrong, without the exception's text, which could hold the address. */
+    private static String kindOf(Exception ex) {
+        return ex instanceof RestClientResponseException refused
+                ? "the mail service answered " + refused.getStatusCode().value()
+                : ex.getClass().getSimpleName();
     }
 
     /**
@@ -94,9 +115,6 @@ public class PasswordResetService {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        jdbc.update("INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, ?) "
-                        + "ON CONFLICT (user_id) DO UPDATE SET token_hash = EXCLUDED.token_hash, expires_at = EXCLUDED.expires_at",
-                user.getId(), hash(token), System.currentTimeMillis() + LINK_LIFETIME_MS);
 
         // After "#", the token stays in the browser and out of the website host's logs.
         String link = websiteUrl.replaceAll("/+$", "") + "/#reset=" + token;
@@ -107,7 +125,7 @@ public class PasswordResetService {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("api-key", brevoKey);
-        restTemplate.postForEntity(BREVO_URL, new HttpEntity<>(Map.of(
+        HttpEntity<Map<String, Object>> mail = new HttpEntity<>(Map.of(
                 "sender", Map.of("name", "Answermark", "email", sender),
                 "to", List.of(Map.of("email", user.getEmail())),
                 "subject", "Reset your Answermark password",
@@ -116,7 +134,25 @@ public class PasswordResetService {
                         %s
 
                         If you did not ask for this, ignore this email. Your password has not changed.
-                        """.formatted(link)), headers), String.class);
+                        """.formatted(link)), headers);
+
+        // Stored only once the mail may have gone, so a refused send leaves an earlier link working.
+        try {
+            restTemplate.postForEntity(BREVO_URL, mail, String.class);
+        } catch (ResourceAccessException noAnswer) {
+            // No answer in time does not mean no mail: if it arrives, its link has to work.
+            if (noAnswer.getCause() instanceof SocketTimeoutException) {
+                store(user, token);
+            }
+            throw noAnswer;
+        }
+        store(user, token);
+    }
+
+    private void store(User user, String token) {
+        jdbc.update("INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, ?) "
+                        + "ON CONFLICT (user_id) DO UPDATE SET token_hash = EXCLUDED.token_hash, expires_at = EXCLUDED.expires_at",
+                user.getId(), hash(token), System.currentTimeMillis() + LINK_LIFETIME_MS);
     }
 
     private static String hash(String token) {

@@ -46,10 +46,26 @@ public class RequestLimits {
         return limiter.tryAcquire("forgot-address:" + address, 5, 20);
     }
 
-    /** Counts mails really sent: to one inbox, then for the whole app (the mail service has a daily allowance). */
-    public boolean allowResetMail(String email) {
-        return limiter.tryAcquire("forgot-mail:" + email.toLowerCase(), 1, 3)
+    /**
+     * Counts a mail: to one inbox at one asker's request, to that inbox whoever asks, and for the whole app
+     * (the mail service has a daily allowance). The first is the smallest, so that someone asking for another
+     * person's address leaves the owner room to ask too.
+     */
+    public boolean allowResetMail(String email, String address) {
+        return limiter.tryAcquire(resetMailFrom(email, address), 1, 3)
+                && limiter.tryAcquire("forgot-mail:" + email.toLowerCase(), 1, 10)
                 && limiter.tryAcquire("forgot-all", 20, 200);
+    }
+
+    /** Takes the count back for a mail that could not be sent. */
+    public void returnResetMail(String email, String address) {
+        limiter.giveBack(resetMailFrom(email, address));
+        limiter.giveBack("forgot-mail:" + email.toLowerCase());
+        limiter.giveBack("forgot-all");
+    }
+
+    private static String resetMailFrom(String email, String address) {
+        return "forgot-mail-from:" + address + ":" + email.toLowerCase();
     }
 
     public boolean allowPasswordReset(String address) {
