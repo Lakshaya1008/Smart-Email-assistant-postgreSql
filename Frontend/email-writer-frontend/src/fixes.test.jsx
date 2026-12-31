@@ -76,7 +76,7 @@ const readEmail = async () => {
 };
 
 const signIn = async () => {
-  type('Username', 'sam');
+  type('Username or email', 'sam');
   type('Password', 'secret-pass');
   await click('Sign In');
 };
@@ -230,12 +230,23 @@ test('a late refusal of an older sign-in does not end a newer one', async () => 
 
 test('an account whose name has other characters can sign in', async () => {
   render(<NotificationProvider><AuthProvider><App /></AuthProvider></NotificationProvider>);
-  type('Username', 'john.doe');
+  type('Username or email', 'john.doe');
   type('Password', 'secret-pass');
 
   await click('Sign In');
 
   expect(calls('/auth/login')).toHaveLength(1);
+});
+
+test('the sign-in box takes an email and sends it without stray spaces', async () => {
+  render(<NotificationProvider><AuthProvider><App /></AuthProvider></NotificationProvider>);
+  type('Username or email', ' Sam@Example.com ');
+  type('Password', 'secret-pass');
+
+  await click('Sign In');
+
+  expect(JSON.parse(calls('/auth/login')[0][1].body))
+    .toEqual({ username: 'Sam@Example.com', password: 'secret-pass' });
 });
 
 /* ── The first screen ── */

@@ -18,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -49,10 +50,11 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request,
                                    HttpServletRequest http) {
-        if (!limits.allowSignIn(request.getUsername(), http.getRemoteAddr())) {
+        List<String> names = authService.signInNames(request.getUsername());
+        if (!limits.allowSignIn(names, http.getRemoteAddr())) {
             return tooManyTries();
         }
-        AuthResponse res = authService.login(request);
+        AuthResponse res = authService.login(names, request.getPassword());
         log.info("Signed in: user {}", res.getId());
         return ResponseEntity.ok(res);
     }
