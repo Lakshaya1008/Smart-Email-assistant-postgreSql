@@ -24,7 +24,7 @@ Paste an email you received. Answermark marks each thing it asks, offers a few a
 - 🎭 **Six tones** and 🌍 **five reply languages** (English, Spanish, French, German, Hindi)
 - 💾 **Saved replies**: search, filter by tone, date or favourites, delete, and export to CSV
 - 📊 **Statistics**: totals, favourites, last 30 days, tones used and common subjects
-- 🔐 **Accounts**: sign-up, sign-in by username, sign-out that also ends the sign-in on the server, and password reset by email
+- 🔐 **Accounts**: sign-up, sign-in, sign-out that also ends the sign-in on the server, and password reset by email
 - 🚦 **Limits**: on sign-in attempts and on AI requests, per user and for the whole app
 - 🌗 **Light and dark themes**, on desktop and mobile
 
