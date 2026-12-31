@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 /** The app's actual limits, in one place. */
 @Service
@@ -13,6 +14,10 @@ public class RequestLimits {
 
     public static final int GENERATIONS_PER_MINUTE = 8;
     private static final int GENERATIONS_PER_DAY = 200;
+    private static final int GUEST_GENERATIONS_PER_ADDRESS = 5; // a day
+
+    /** Which limit refused a visitor who is not signed in. */
+    public enum GuestLimit { ADDRESS, ALL_VISITORS, APP }
 
     private final RateLimiterService limiter;
 
@@ -20,9 +25,23 @@ public class RequestLimits {
     @Value("${app.limits.gemini-per-day:500}")
     private int appGenerationsPerDay;
 
+    /** Gemini calls a day for all signed-out visitors together, a part of the app's total. */
+    @Value("${app.limits.guest-per-day:50}")
+    private int guestGenerationsPerDay;
+
     public boolean allowGeneration(String username) {
         return limiter.tryAcquire("generate:" + username, GENERATIONS_PER_MINUTE, GENERATIONS_PER_DAY)
                 && limiter.tryAcquire("generate-all", appGenerationsPerDay, appGenerationsPerDay);
+    }
+
+    /** A call for a signed-out visitor: counted for their address, all visitors and the app, or not at all. */
+    public Optional<GuestLimit> allowGuestGeneration(String addressKey) {
+        List<RateLimiterService.Window> windows = List.of(
+                new RateLimiterService.Window("guest-address:" + addressKey,
+                        GUEST_GENERATIONS_PER_ADDRESS, GUEST_GENERATIONS_PER_ADDRESS),
+                new RateLimiterService.Window("guest-all", guestGenerationsPerDay, guestGenerationsPerDay),
+                new RateLimiterService.Window("generate-all", appGenerationsPerDay, appGenerationsPerDay));
+        return limiter.tryAcquireAll(windows).map(full -> GuestLimit.values()[windows.indexOf(full)]);
     }
 
     /** A retry is one more call to Gemini, so it counts toward the app's daily total too. */

@@ -40,3 +40,13 @@ class EmailService {
 }
 
 export const emailService = new EmailService();
+
+// The same calls without an account, for the free trial. The server counts the tries by a cookie.
+const guestPost = (endpoint, emailData) =>
+  apiService.post(endpoint, emailData, { includeAuth: false, credentials: 'include' });
+
+export const guestEmailService = {
+  findAsks: (emailData) => guestPost(API_ENDPOINTS.GUEST.ASKS, emailData),
+  generateReplies: (emailData) => guestPost(API_ENDPOINTS.GUEST.GENERATE, emailData),
+  regenerateReplies: (emailData) => guestPost(API_ENDPOINTS.GUEST.REGENERATE, emailData)
+};

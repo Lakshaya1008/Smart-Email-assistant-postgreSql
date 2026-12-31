@@ -7,6 +7,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Optional;
+
 /**
  * Sliding-window limits (per minute and per day) on any named bucket: a user's
  * generations, sign-in tries, sign-ups from one address, the app-wide total.
@@ -23,6 +26,10 @@ public class RateLimiterService {
     private final RateLimitHitRepository hits;
     private final JdbcTemplate jdbc;
 
+    /** A count one request needs: its bucket, and how many that holds in a minute and in a day. */
+    public record Window(String bucket, int perMinute, int perDay) {
+    }
+
     /**
      * Counts this request unless the bucket is already full.
      *
@@ -30,18 +37,32 @@ public class RateLimiterService {
      */
     @Transactional
     public boolean tryAcquire(String bucket, int perMinute, int perDay) {
-        String key = shorten(bucket);
-        // One request per bucket at a time, otherwise parallel requests all see room.
-        jdbc.queryForList("SELECT pg_advisory_xact_lock(hashtext(?))", key);
+        return tryAcquireAll(List.of(new Window(bucket, perMinute, perDay))).isEmpty();
+    }
+
+    /**
+     * Counts this request in every bucket, or in none when one of them is full.
+     *
+     * @return the first full one, or empty when the request was counted
+     */
+    @Transactional
+    public Optional<Window> tryAcquireAll(List<Window> windows) {
+        // One request per bucket at a time, otherwise parallel requests all see room. Every lock is taken
+        // before the delete: a request holding deleted rows while it waits for a lock could deadlock.
+        windows.forEach(window -> jdbc.queryForList(
+                "SELECT pg_advisory_xact_lock(hashtext(?))", shorten(window.bucket())));
 
         long now = System.currentTimeMillis();
         hits.deleteOlderThan(now - ONE_DAY_MS);
-        if (hits.countByBucketAndAtMillisGreaterThan(key, now - ONE_MINUTE_MS) >= perMinute
-                || hits.countByBucketAndAtMillisGreaterThan(key, now - ONE_DAY_MS) >= perDay) {
-            return false;
+        for (Window window : windows) {
+            String key = shorten(window.bucket());
+            if (hits.countByBucketAndAtMillisGreaterThan(key, now - ONE_MINUTE_MS) >= window.perMinute()
+                    || hits.countByBucketAndAtMillisGreaterThan(key, now - ONE_DAY_MS) >= window.perDay()) {
+                return Optional.of(window);
+            }
         }
-        hits.save(new RateLimitHit(null, key, now));
-        return true;
+        windows.forEach(window -> hits.save(new RateLimitHit(null, shorten(window.bucket()), now)));
+        return Optional.empty();
     }
 
     /** Removes the newest count of a bucket, for something that was counted and then did not happen. */
