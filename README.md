@@ -19,6 +19,7 @@
 ## ✨ Features
 
 - ✅ **Answer ask by ask**: what the email asks is marked (up to 12 things); tap an answer for each, then edit, copy or save the reply
+- 🎟️ **Free trial**: **Try it free** on the sign-in screen gives each browser 2 tries without an account, and nothing is saved (also limited to 5 a day per network and 50 a day for all visitors)
 - 🤖 **Three replies at once**: a summary and three variations, with regenerate
 - 🗒️ **Your notes**: say what the reply should say; the AI is told not to invent facts and to leave gaps such as `[date]`
 - 🎭 **Six tones** and 🌍 **five reply languages** (English, Spanish, French, German, Hindi)
@@ -99,6 +100,7 @@ cd Frontend/email-writer-frontend && npm test
   - `GEMINI_API_KEY`
   - `CORS_ALLOWED_ORIGINS` = the frontend's address
   - `GEMINI_DAILY_LIMIT` (optional, AI requests a day for all users, default 500)
+  - `GUEST_DAILY_LIMIT` (optional, free tries a day for all visitors together, default 50)
   - `FORWARD_HEADERS_STRATEGY` (optional). Sign-in limits are per client address, so check on your host that the app sees real addresses.
   - `BREVO_API_KEY`, `MAIL_SENDER`, `WEBSITE_URL` (optional, for password reset mail sent through [Brevo](https://www.brevo.com/): the API key, a sender address verified there, and the website's address. Reset mail is off if any of them is empty.)
 - **Frontend variable**: `REACT_APP_API_URL` = the backend's address
@@ -113,6 +115,9 @@ The screenshots use made-up data, with sample text in place of the AI's replies.
 ### 🔹 Login & Registration
 ![Login](./assets/screenshots/login.png)
 ![Register](./assets/screenshots/register.png)
+
+### 🔹 Free Trial
+![Free trial](./assets/screenshots/free-trial.png)
 
 ### 🔹 Answering an Email
 ![Email form](./assets/screenshots/email-generator.png)
