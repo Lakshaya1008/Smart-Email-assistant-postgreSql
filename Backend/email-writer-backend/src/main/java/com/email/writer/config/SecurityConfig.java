@@ -47,6 +47,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Auth endpoints — public (v1)
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        // The free trial: no sign-in, its own limits
+                        .requestMatchers("/api/v1/guest/**").permitAll()
                         // Lightweight ping — public (safe for cron job pings)
                         .requestMatchers("/api/v1/email/ping").permitAll()
                         // Actuator + custom health — public (Render health checks + cron)
