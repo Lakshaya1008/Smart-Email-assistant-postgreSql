@@ -1,4 +1,4 @@
-# 📧 Smart Email Assistant  
+# 📧 Answermark – Smart Email Assistant  
 
 [![Java](https://img.shields.io/badge/Java-25-red?logo=java)](https://www.oracle.com/java/)  
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen?logo=springboot)](https://spring.io/projects/spring-boot)  
@@ -6,7 +6,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-DB-blue?logo=postgresql)](https://www.postgresql.org/)  
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)  
 
-An **AI-powered email assistant** that helps you **write, summarize, and customize email replies** with different tones. Built with **Spring Boot (Backend)** and **React (Frontend)**.  
+**Answermark** is an AI-powered email assistant that helps you **write, summarize, and customize email replies** with different tones. Built with **Spring Boot (Backend)** and **React (Frontend)**.  
 
 🔗 [Live Demo](https://answermark.lakshayajain.dev)
 
@@ -14,6 +14,7 @@ An **AI-powered email assistant** that helps you **write, summarize, and customi
 
 ## ✨ Features  
 
+- ✅ Answer Ask by Ask – Paste an email and Answermark marks what it asks (up to 12 things). Tap an answer for each and your reply is written, ready to edit, copy or save  
 - 🤖 AI-Powered Reply Generation – Smart suggestions for professional and casual emails  
 - 📝 Email Summarization – Quickly condense long emails into short summaries  
 - 🎭 Tone Selection – Six tones, from professional to casual  
