@@ -24,7 +24,7 @@ const Letter = ({ text, asks, picks }) => {
   placed.forEach(({ start, end, index }) => {
     parts.push(text.slice(at, start));
     parts.push(
-      <a key={index} href={`#ask-${index}`} onClick={(event) => show(event, index)}
+      <a key={index} href={`#ask-${index}`} onClick={(event) => show(event, index)} data-n={index + 1}
          className={`mark mark-${index % 3}${index in picks ? ' done' : ''}`}>
         {text.slice(start, end)}
       </a>
@@ -135,7 +135,7 @@ const AskReply = ({ result, request, answers, onAnswers, onBack, onDrafts, delet
           <h2>{asks.length === 1 ? '1 thing to answer' : `${asks.length} things to answer`}</h2>
           {asks.map((ask, i) => (
             <fieldset key={i} id={`ask-${i}`} tabIndex={-1} className="ask">
-              <legend><span className={`swatch mark-${i % 3}`} />{ask.question}</legend>
+              <legend><span className={`swatch mark-${i % 3}`} data-n={i + 1} />{ask.question}</legend>
               {!ask.options.length && <p className="ask-note">No ready answer for this one. Write it into your reply.</p>}
               <div className="ask-options">
                 {ask.options.map((option, j) => (

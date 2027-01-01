@@ -73,18 +73,26 @@ function App() {
     );
   }
 
-  const brand = (
+  // The ink cover beside (on a phone, above) every signed-out form.
+  const brand = (example) => (
       <div className="auth-header">
         <ThemeToggle />
         <h1><Logo size={44} />Answermark</h1>
-        <p>See what an email asks, tap your answers and get the reply.</p>
+        <p className="tagline">See what an email asks, tap your answers and get the reply.</p>
+        {example && (
+            <figure className="example">
+              <figcaption>An example</figcaption>
+              <p>Hi Sam, <span className="mark mark-0 done">can you move our demo to Friday?</span></p>
+              <p className="example-answer">You tap <strong>Yes, Friday</strong>. The reply says: “Friday works for the demo.”</p>
+            </figure>
+        )}
       </div>
   );
 
   const passwordScreen = (children) => (
       <div className="App">
         <div className="auth-container">
-          {brand}
+          {brand(false)}
           {children}
         </div>
       </div>
@@ -118,50 +126,46 @@ function App() {
 
           {page === '/forgot-password' && (
               <div className="auth-container">
-                {brand}
+                {brand(false)}
                 <ForgotPassword onBack={() => go('/login')} />
               </div>
           )}
 
           {(page === '/login' || page === '/register') && (
               <div className="auth-container">
-                {brand}
+                {brand(true)}
 
-                {sessionEnded && (
-                    <p className="session-ended" role="status">Your sign-in ended. Sign in again to carry on.</p>
-                )}
+                <div className="auth-panel">
+                  {sessionEnded && (
+                      <p className="session-ended" role="status">Your sign-in ended. Sign in again to carry on.</p>
+                  )}
 
-                <figure className="example">
-                  <figcaption>An example</figcaption>
-                  <p>Hi Sam, <span className="mark mark-0 done">can you move our demo to Friday?</span></p>
-                  <p className="example-answer">You tap <strong>Yes, Friday</strong>. The reply says: “Friday works for the demo.”</p>
-                </figure>
+                  {/* Not offered to someone whose sign-in just ended: they have an account, and a draft in it. */}
+                  {!sessionEnded && (
+                      <button type="button" className="btn btn-secondary btn-full-width btn-large try-free"
+                              onClick={() => go('/try')}>
+                        Try it free, no account
+                      </button>
+                  )}
 
-                {/* Not offered to someone whose sign-in just ended: they have an account, and a draft in it. */}
-                {!sessionEnded && (
-                    <button type="button" className="btn btn-secondary btn-full-width btn-large try-free"
-                            onClick={() => go('/try')}>
-                      Try it free, no account
+                  <div className="auth-toggle">
+                    <button
+                        className={showLogin ? 'active' : ''}
+                        onClick={() => go('/login')}
+                    >
+                      Login
                     </button>
-                )}
+                    <button
+                        className={!showLogin ? 'active' : ''}
+                        onClick={() => go('/register')}
+                    >
+                      Register
+                    </button>
+                  </div>
 
-                <div className="auth-toggle">
-                  <button
-                      className={showLogin ? 'active' : ''}
-                      onClick={() => go('/login')}
-                  >
-                    Login
-                  </button>
-                  <button
-                      className={!showLogin ? 'active' : ''}
-                      onClick={() => go('/register')}
-                  >
-                    Register
-                  </button>
-                </div>
-
-                <div className="auth-form">
-                  {showLogin ? <Login onForgot={() => go('/forgot-password')} /> : <Register />}
+                  <div className="auth-form">
+                    {showLogin ? <Login onForgot={() => go('/forgot-password')} /> : <Register />}
+                  </div>
                 </div>
               </div>
           )}
