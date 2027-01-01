@@ -14,15 +14,14 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-const token = () => {
-  const payload = btoa(JSON.stringify({ sub: 'sam', exp: Math.floor(Date.now() / 1000) + 3600 }));
-  return `header.${payload}.signature`;
-};
-const signedIn = () => localStorage.setItem(STORAGE_KEYS.TOKEN, token());
+const week = () => Date.now() + 7 * 24 * 60 * 60 * 1000;
+const session = () => ({ token: 'access', id: 1, username: 'sam', refreshExpiresAt: week() });
+const signedIn = () => localStorage.setItem(STORAGE_KEYS.USER,
+  JSON.stringify({ id: 1, username: 'sam', refreshExpiresAt: week() }));
 
 const serverAnswers = () => vi.stubGlobal('fetch', vi.fn(async (url) => new Response(
-  JSON.stringify(String(url).includes('/auth/login')
-    ? { token: token(), username: 'sam' }
+  JSON.stringify(/\/auth\/(login|refresh)/.test(String(url))
+    ? session()
     : { content: [], totalElements: 0, totalPages: 0 }),
   { status: 200, headers: { 'Content-Type': 'application/json' } }
 )));
@@ -97,6 +96,7 @@ test('Back closes a reply popup, so the screen it returns to can still scroll', 
   vi.stubGlobal('fetch', vi.fn(async (url) => new Response(
     JSON.stringify(String(url).includes('/email/generate')
       ? { summary: 'A demo.', replies: ['One', 'Two', 'Three'] }
+      : String(url).includes('/auth/refresh') ? session()
       : { content: [], totalElements: 0, totalPages: 0 }),
     { status: 200, headers: { 'Content-Type': 'application/json' } }
   )));

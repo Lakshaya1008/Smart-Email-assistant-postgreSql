@@ -27,10 +27,8 @@ const open = () => render(
   <NotificationProvider><AuthProvider><App /></AuthProvider></NotificationProvider>
 );
 
-const signedIn = () => {
-  const payload = btoa(JSON.stringify({ sub: 'sam', exp: Math.floor(Date.now() / 1000) + 3600 }));
-  localStorage.setItem(STORAGE_KEYS.TOKEN, `header.${payload}.signature`);
-};
+const signedIn = () => localStorage.setItem(STORAGE_KEYS.USER,
+  JSON.stringify({ id: 1, username: 'sam', refreshExpiresAt: Date.now() + 60_000 }));
 
 const saveNewPassword = (password, repeat = password) => {
   fireEvent.change(screen.getByLabelText('New password'), { target: { value: password } });
@@ -72,9 +70,10 @@ test('saving signs this browser out without calling sign-out on the server', asy
   saveNewPassword('brand-new-pass');
 
   expect(await screen.findByText(/Password changed/)).toBeTruthy();
-  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ token: 'abc123', password: 'brand-new-pass' });
-  expect(fetch).toHaveBeenCalledTimes(1);
-  expect(localStorage.getItem(STORAGE_KEYS.TOKEN)).toBeNull();
+  const sentTo = (path) => fetch.mock.calls.filter(([url]) => String(url).endsWith(path));
+  expect(JSON.parse(sentTo('/auth/password/reset')[0][1].body)).toEqual({ token: 'abc123', password: 'brand-new-pass' });
+  expect(sentTo('/auth/logout')).toHaveLength(0);
+  expect(localStorage.getItem(STORAGE_KEYS.USER)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
   expect(screen.getByRole('button', { name: 'Sign In' })).toBeTruthy();
 });

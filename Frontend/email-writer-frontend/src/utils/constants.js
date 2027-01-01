@@ -19,6 +19,7 @@ export const API_ENDPOINTS = {
   AUTH: {
     LOGIN:    '/api/v1/auth/login',
     REGISTER: '/api/v1/auth/register',
+    REFRESH:  '/api/v1/auth/refresh',
     LOGOUT:   '/api/v1/auth/logout',
     FORGOT:   '/api/v1/auth/password/forgot',
     RESET:    '/api/v1/auth/password/reset',
@@ -77,7 +78,8 @@ export const DEFAULT_PAGE_SIZE  = 20;
 export const PAGE_SIZE_OPTIONS  = [10, 20, 50, 100];
 
 export const STORAGE_KEYS = {
-  TOKEN:       'email_writer_token',
+  TOKEN:       'email_writer_token', // written by earlier versions, now only removed
+  SIGNING_OUT: 'answermark_signing_out',
   USER:        'email_writer_user',
   PREFERENCES: 'email_writer_preferences'
 };

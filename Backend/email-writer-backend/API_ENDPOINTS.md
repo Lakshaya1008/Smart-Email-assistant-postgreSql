@@ -16,6 +16,9 @@ Use JWT for protected endpoints:
 ```text
 Authorization: Bearer <token>
 ```
+The token lasts 15 minutes. Register and sign in also set an `answermark_refresh` cookie
+(HttpOnly, Secure, SameSite=Strict, sent only to `/api/v1/auth`), which gets new tokens.
+Send these calls with credentials so the browser keeps the cookie.
 
 ---
 
@@ -42,6 +45,7 @@ POST /api/v1/auth/register
 {
   "token": "string",
   "type": "Bearer",
+  "refreshExpiresAt": 1800000000000,
   "id": 1,
   "username": "string",
   "email": "string",
@@ -70,6 +74,7 @@ POST /api/v1/auth/login
 {
   "token": "string",
   "type": "Bearer",
+  "refreshExpiresAt": 1800000000000,
   "id": 1,
   "username": "string",
   "email": "string",
@@ -80,11 +85,19 @@ POST /api/v1/auth/login
 
 ---
 
-### Sign Out (JWT required)
+### Renew the token (refresh cookie required)
+```http
+POST /api/v1/auth/refresh
+```
+Answers like sign in, with a new token and a new cookie in place of the one sent. `401` means sign in again:
+the cookie is unknown, signed out, or unused for 7 days. A cookie that comes back more than 30 seconds
+after it was replaced ends that sign-in, as it has been copied.
+
+### Sign Out (JWT or refresh cookie required)
 ```http
 POST /api/v1/auth/logout
 ```
-Ends every sign-in of this account, on all devices.
+Ends every sign-in of this account, on all devices, and clears the cookie.
 
 Sign-in and sign-up answer `429` after too many tries.
 

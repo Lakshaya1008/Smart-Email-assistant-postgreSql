@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '../utils/constants';
-import { getStoredToken, removeStoredToken, removeStoredUser } from '../utils/storage';
+import { currentToken, currentUserId, endLocalSession, needsToken, renewSession } from './session';
 
-// Told when the server ends the sign-in, so the screens can change without reloading the page.
+// Told when this tab's sign-in is over, so the screens can change without reloading the page.
 let sessionEnded = () => {};
 export const onSessionEnded = (listener) => { sessionEnded = listener; };
 
@@ -20,7 +20,7 @@ class ApiService {
     };
 
     if (includeAuth) {
-      const token = getStoredToken();
+      const token = currentToken();
       if (token) {
         headers.Authorization = `Bearer ${token}`;
       }
@@ -29,17 +29,45 @@ class ApiService {
     return headers;
   }
 
+  // Gets a new access token, and ends this tab's sign-in if the server will not give one.
+  async renew() {
+    let outcome;
+    try {
+      outcome = await renewSession();
+    } catch {
+      throw new Error("Couldn't reach the server. Please try again.");
+    }
+    if (outcome === 'renewed') return;
+    if (outcome !== 'gone' && currentUserId() !== null) {
+      endLocalSession();
+      sessionEnded(outcome);
+    }
+    throw new Error('Authentication failed. Please login again.');
+  }
+
+  // Sends a request with the access token. A refused token is renewed once and the request sent again:
+  // a request refused for its token has not been acted on.
+  async request(url, init, includeAuth) {
+    if (includeAuth && needsToken()) await this.renew();
+
+    const send = async () => {
+      const headers = this.getHeaders(includeAuth);
+      return { headers, response: await fetch(url, { ...init, headers }) };
+    };
+    const userId = currentUserId();
+    const first = await send();
+    const used = first.headers.Authorization;
+    if (first.response.status !== 401 || !used || currentUserId() !== userId) return first.response;
+
+    // Another request may have renewed it while this one was out.
+    if (this.getHeaders().Authorization === used) await this.renew();
+    return (await send()).response;
+  }
+
   // Handle API responses
-  async handleResponse(response, headers) {
+  async handleResponse(response) {
     if (response.status === 401) {
-      // Only the sign-in this request was sent with has ended. A newer one made since then stays.
-      const sent = headers.Authorization?.slice('Bearer '.length);
-      if (sent && (getStoredToken() ?? sent) === sent) {
-        removeStoredToken();
-        removeStoredUser();
-        sessionEnded();
-      }
-      throw new Error('Authentication failed. Please login again.');
+      throw new Error("That didn't go through. Please try again.");
     }
 
     const contentType = response.headers.get('Content-Type');
@@ -67,7 +95,6 @@ class ApiService {
     const timeout = options.timeout || WAIT_MS;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
-    const headers = this.getHeaders(options.includeAuth !== false);
     try {
       const url = new URL(endpoint, this.baseURL || window.location.origin);
 
@@ -77,14 +104,13 @@ class ApiService {
         }
       });
 
-      const response = await fetch(url.toString(), {
+      const response = await this.request(url.toString(), {
         method: 'GET',
-        headers,
         signal: controller.signal,
-      });
+      }, options.includeAuth !== false);
 
       clearTimeout(timeoutId);
-      return this.handleResponse(response, headers);
+      return this.handleResponse(response);
     } catch (error) {
       clearTimeout(timeoutId);
       if (error.name === 'AbortError') {
@@ -100,18 +126,16 @@ class ApiService {
     const timeout = options.timeout || WAIT_MS;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
-    const headers = this.getHeaders(options.includeAuth !== false);
     try {
-      const response = await fetch(`${this.baseURL}${endpoint}`, {
+      const response = await this.request(`${this.baseURL}${endpoint}`, {
         method: 'POST',
-        headers,
         body: JSON.stringify(data),
         signal: controller.signal,
-        credentials: options.credentials, // the free trial's cookie; signed-in requests send none
-      });
+        credentials: options.credentials, // for the calls that set or use a cookie: sign-in and the free trial
+      }, options.includeAuth !== false);
 
       clearTimeout(timeoutId);
-      return this.handleResponse(response, headers);
+      return this.handleResponse(response);
     } catch (error) {
       clearTimeout(timeoutId);
       if (error.name === 'AbortError') {
@@ -127,17 +151,15 @@ class ApiService {
     const timeout = options.timeout || WAIT_MS;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
-    const headers = this.getHeaders(options.includeAuth !== false);
     try {
-      const response = await fetch(`${this.baseURL}${endpoint}`, {
+      const response = await this.request(`${this.baseURL}${endpoint}`, {
         method: 'PUT',
-        headers,
         body: JSON.stringify(data),
         signal: controller.signal,
-      });
+      }, options.includeAuth !== false);
 
       clearTimeout(timeoutId);
-      return this.handleResponse(response, headers);
+      return this.handleResponse(response);
     } catch (error) {
       clearTimeout(timeoutId);
       if (error.name === 'AbortError') {
@@ -153,16 +175,14 @@ class ApiService {
     const timeout = options.timeout || WAIT_MS;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
-    const headers = this.getHeaders(options.includeAuth !== false);
     try {
-      const response = await fetch(`${this.baseURL}${endpoint}`, {
+      const response = await this.request(`${this.baseURL}${endpoint}`, {
         method: 'DELETE',
-        headers,
         signal: controller.signal,
-      });
+      }, options.includeAuth !== false);
 
       clearTimeout(timeoutId);
-      return this.handleResponse(response, headers);
+      return this.handleResponse(response);
     } catch (error) {
       clearTimeout(timeoutId);
       if (error.name === 'AbortError') {
@@ -174,10 +194,8 @@ class ApiService {
 
   // Download file (used by replyService.exportReplies)
   async download(endpoint, filename, options = {}) {
-    const response = await fetch(`${this.baseURL}${endpoint}`, {
-      method: 'GET',
-      headers: this.getHeaders(options.includeAuth !== false),
-    });
+    const response = await this.request(`${this.baseURL}${endpoint}`, { method: 'GET' },
+      options.includeAuth !== false);
 
     if (!response.ok) {
       throw new Error('Download failed');

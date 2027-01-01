@@ -1,5 +1,6 @@
 package com.email.writer;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -274,6 +275,21 @@ class PasswordResetTest {
                 .matcher(mails.getLast().get("textContent").asString());
         assertThat(link.find()).isTrue();
         return link.group(1);
+    }
+
+    @Test
+    void aNewPasswordEndsTheSignInsThatCouldRenewThemselves() throws Exception {
+        String name = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 11);
+        String cookie = signUp(name, name + "@example.com").andExpect(status().isOk())
+                .andReturn().getResponse().getHeader("Set-Cookie");
+        assertThat(cookie).startsWith("answermark_refresh=");
+        Cookie before = new Cookie("answermark_refresh",
+                cookie.substring("answermark_refresh=".length(), cookie.indexOf(';')));
+        String link = askForLink(name + "@example.com");
+
+        reset(link, "brand-new-pass").andExpect(status().isOk());
+
+        mvc.perform(post("/api/v1/auth/refresh").cookie(before)).andExpect(status().isUnauthorized());
     }
 
     private Account register() throws Exception {

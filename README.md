@@ -38,7 +38,7 @@
 ### Backend
 - Java 25, Spring Boot 4.2 (Web MVC, Security, Data JPA)
 - PostgreSQL, with Flyway migrations
-- JWT authentication
+- JWT authentication: 15 minute tokens, renewed by a rotating HttpOnly refresh cookie
 - Google Gemini (`gemini-3.8-flash`, falling back to `gemini-3.5-flash-lite` when busy)
 - Maven
 

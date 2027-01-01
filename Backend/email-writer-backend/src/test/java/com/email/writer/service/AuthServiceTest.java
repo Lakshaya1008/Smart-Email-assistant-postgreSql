@@ -4,6 +4,7 @@ import com.email.writer.dto.AuthResponse;
 import com.email.writer.dto.RegisterRequest;
 import com.email.writer.entity.User;
 import com.email.writer.security.JwtUtil;
+import com.email.writer.service.RefreshTokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ class AuthServiceTest {
     @Mock private PasswordEncoder     passwordEncoder;
     @Mock private JwtUtil             jwtUtil;
     @Mock private AuthenticationManager authenticationManager;
+    @Mock private RefreshTokenService refreshTokens;
 
     @InjectMocks
     private AuthService authService;
@@ -51,6 +53,8 @@ class AuthServiceTest {
         savedUser.setFirstName("Test");
         savedUser.setLastName("User");
         savedUser.setIsActive(true);
+
+        lenient().when(refreshTokens.start(any())).thenReturn(new RefreshTokenService.Issued("refresh", 1L));
     }
 
     // ── register ─────────────────────────────────────────────────────────

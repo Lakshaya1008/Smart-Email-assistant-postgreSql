@@ -17,12 +17,13 @@ import org.springframework.stereotype.Service;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
  * Handles registration and authentication logic.
  * - Passwords are encoded with BCrypt
- * - JWT tokens are generated on success
+ * - A short-lived JWT and a refresh token are made on success
  */
 @Service
 @RequiredArgsConstructor
@@ -38,6 +39,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final AuthenticationManager authenticationManager;
+    private final RefreshTokenService refreshTokens;
 
     public AuthResponse register(RegisterRequest request) {
         refuseIfTaken(request);
@@ -58,9 +60,7 @@ public class AuthService {
             throw ex;
         }
 
-        String token = jwtUtil.generateToken(saved);
-
-        return new AuthResponse(token, saved.getId(), saved.getUsername(), saved.getEmail(), saved.getFirstName(), saved.getLastName());
+        return signedIn(saved, refreshTokens.start(saved));
     }
 
     private void refuseIfTaken(RegisterRequest request) {
@@ -97,8 +97,7 @@ public class AuthService {
                 Authentication auth = authenticationManager.authenticate(
                         new UsernamePasswordAuthenticationToken(name, password));
                 User user = (User) auth.getPrincipal();
-                String token = jwtUtil.generateToken(user);
-                return new AuthResponse(token, user.getId(), user.getUsername(), user.getEmail(), user.getFirstName(), user.getLastName());
+                return signedIn(user, refreshTokens.start(user));
             } catch (AuthenticationException ex) {
                 // Not this account. Which one it was, or whether there is one, is not said.
             }
@@ -106,9 +105,23 @@ public class AuthService {
         throw new BadCredentialsException(SIGN_IN_REFUSED);
     }
 
+    /** A new access token for a browser that still holds a good refresh token. */
+    public Optional<AuthResponse> renew(String refreshToken) {
+        return refreshTokens.renew(refreshToken).map(renewed -> signedIn(renewed.user(), renewed.refresh()));
+    }
+
     /** Makes every token issued so far invalid. */
-    public void logout(Authentication authentication) {
-        userService.endSignIns(getCurrentUser(authentication).getId());
+    public void logout(Long userId) {
+        userService.endSignIns(userId);
+        refreshTokens.forget(userId);
+    }
+
+    private AuthResponse signedIn(User user, RefreshTokenService.Issued refresh) {
+        AuthResponse response = new AuthResponse(jwtUtil.generateToken(user), user.getId(), user.getUsername(),
+                user.getEmail(), user.getFirstName(), user.getLastName());
+        response.setRefreshToken(refresh.token());
+        response.setRefreshExpiresAt(refresh.expiresAt());
+        return response;
     }
 
     /**
