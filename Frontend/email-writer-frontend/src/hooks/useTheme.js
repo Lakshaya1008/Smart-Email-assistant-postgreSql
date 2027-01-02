@@ -1,36 +1,32 @@
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 
 const THEME_STORAGE_KEY = 'answermark_theme';
+// The colour behind a phone's status bar: the ink rail of each theme.
+const BAR = { light: '#281923', dark: '#101725' };
+
+export const savedTheme = () => (localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light');
+
+export const applyTheme = (theme) => {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[theme]);
+};
+
+// One choice for every switch: two can be mounted at once (sign-in and the hidden free trial).
+const listeners = new Set();
+const subscribe = (listener) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
 
 export const useTheme = () => {
-  const [theme, setTheme] = useState(() => {
-    // Get theme from localStorage or default to 'dark', the wine page
-    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-    return savedTheme || 'dark';
-  });
-
-  useEffect(() => {
-    // Apply theme to document root element
-    const root = document.documentElement;
-
-    // Remove any existing theme attribute first
-    root.removeAttribute('data-theme');
-
-    // Apply new theme
-    root.setAttribute('data-theme', theme);
-
-    // Also apply to body for better coverage
-    document.body.setAttribute('data-theme', theme);
-
-    // Save to localStorage
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
-
-  }, [theme]);
+  const theme = useSyncExternalStore(subscribe, savedTheme);
 
   const toggleTheme = () => {
-    setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
+    const next = theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+    applyTheme(next);
+    listeners.forEach((listener) => listener());
   };
 
   return { theme, toggleTheme };
 };
-

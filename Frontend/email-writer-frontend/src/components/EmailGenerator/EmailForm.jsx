@@ -130,98 +130,103 @@ const EmailForm = ({ ref, onFindAsks, onGenerate, onReturn, loading }) => {
         )}
 
         <form onSubmit={handleSubmit} className="email-form">
-          <div className="form-group">
-            <label htmlFor="subject" className="form-label">Email Subject</label>
-            <input
-                type="text"
-                id="subject"
-                name="subject"
-                value={formData.subject}
-                onChange={handleChange}
-                className={`form-input ${errors.subject ? 'error' : ''}`}
-                placeholder="e.g., Meeting Request, Project Update, Follow-up..."
-                disabled={loading}
-                maxLength="100"
-            />
-            {errors.subject && <div className="form-error">{errors.subject}</div>}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="emailContent" className="form-label">
-              Email Content
-              <span className="char-counter">{formData.emailContent.length}/2000 characters</span>
-            </label>
-            <textarea
-                id="emailContent"
-                name="emailContent"
-                value={formData.emailContent}
-                onChange={handleChange}
-                className={`form-input form-textarea ${errors.emailContent ? 'error' : ''}`}
-                placeholder="Paste the original email content here..."
-                rows="6"
-                disabled={loading}
-                maxLength="2000"
-            />
-            {errors.emailContent && <div className="form-error">{errors.emailContent}</div>}
-            <div className="form-hint">
-              Keep content under 2000 characters
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="replyNotes" className="form-label">What should the reply say? (optional)</label>
-            <textarea
-                id="replyNotes"
-                name="replyNotes"
-                value={formData.replyNotes}
-                onChange={handleChange}
-                className="form-input form-textarea"
-                placeholder="e.g. Friday works. The report is not ready yet."
-                rows="3"
-                disabled={loading}
-                maxLength="1000"
-            />
-          </div>
-
-          <div className="form-row">
+          <div className="sheet">
             <div className="form-group">
-              <label htmlFor="tone" className="form-label">Reply Tone</label>
-              <select id="tone" name="tone" value={formData.tone} onChange={handleChange}
-                      className="form-select" disabled={loading}>
-                {EMAIL_TONES.map(tone => (
-                    <option key={tone.value} value={tone.value}>{tone.label}</option>
-                ))}
-              </select>
+              <label htmlFor="subject" className="form-label">Email Subject</label>
+              <input
+                  type="text"
+                  id="subject"
+                  name="subject"
+                  value={formData.subject}
+                  onChange={handleChange}
+                  className={`form-input ${errors.subject ? 'error' : ''}`}
+                  placeholder="e.g., Meeting Request, Project Update, Follow-up..."
+                  disabled={loading}
+                  maxLength="100"
+              />
+              {errors.subject && <div className="form-error">{errors.subject}</div>}
             </div>
 
             <div className="form-group">
-              <label htmlFor="language" className="form-label">Language</label>
-              <select id="language" name="language" value={formData.language} onChange={handleChange}
-                      className="form-select" disabled={loading}>
-                {LANGUAGE_OPTIONS.map(lang => (
-                    <option key={lang.value} value={lang.value}>{lang.label}</option>
-                ))}
-              </select>
+              <label htmlFor="emailContent" className="form-label">
+                Email Content
+                <span className="char-counter">{formData.emailContent.length}/2000 characters</span>
+              </label>
+              <textarea
+                  id="emailContent"
+                  name="emailContent"
+                  value={formData.emailContent}
+                  onChange={handleChange}
+                  className={`form-input form-textarea ${errors.emailContent ? 'error' : ''}`}
+                  placeholder="Paste the original email content here..."
+                  rows="6"
+                  disabled={loading}
+                  maxLength="2000"
+              />
+              {errors.emailContent && <div className="form-error">{errors.emailContent}</div>}
+              <div className="form-hint">
+                Keep content under 2000 characters
+              </div>
             </div>
           </div>
 
-          <div className="form-actions">
-            <button type="button" onClick={handleClear} className="btn btn-secondary" disabled={loading}>
-              Clear
-            </button>
+          <div className="brief">
 
-            <button type="button" onClick={() => send(onGenerate)} className="btn btn-secondary" disabled={!canSubmit}>
-              Generate Replies
-            </button>
+            <div className="form-group">
+              <label htmlFor="replyNotes" className="form-label">What should the reply say? (optional)</label>
+              <textarea
+                  id="replyNotes"
+                  name="replyNotes"
+                  value={formData.replyNotes}
+                  onChange={handleChange}
+                  className="form-input form-textarea"
+                  placeholder="e.g. Friday works. The report is not ready yet."
+                  rows="3"
+                  disabled={loading}
+                  maxLength="1000"
+              />
+            </div>
 
-            <button
-                type="submit"
-                className="btn btn-primary btn-large"
-                disabled={!canSubmit}
-                title={!canSubmit && rateLimitStatus ? warning?.message : ''}
-            >
-              Show what it asks
-            </button>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="tone" className="form-label">Reply Tone</label>
+                <select id="tone" name="tone" value={formData.tone} onChange={handleChange}
+                        className="form-select" disabled={loading}>
+                  {EMAIL_TONES.map(tone => (
+                      <option key={tone.value} value={tone.value}>{tone.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="language" className="form-label">Language</label>
+                <select id="language" name="language" value={formData.language} onChange={handleChange}
+                        className="form-select" disabled={loading}>
+                  {LANGUAGE_OPTIONS.map(lang => (
+                      <option key={lang.value} value={lang.value}>{lang.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="form-actions">
+              <button type="button" onClick={handleClear} className="btn btn-secondary" disabled={loading}>
+                Clear
+              </button>
+
+              <button type="button" onClick={() => send(onGenerate)} className="btn btn-secondary" disabled={!canSubmit}>
+                Generate Replies
+              </button>
+
+              <button
+                  type="submit"
+                  className="btn btn-primary btn-large"
+                  disabled={!canSubmit}
+                  title={!canSubmit && rateLimitStatus ? warning?.message : ''}
+              >
+                Show what it asks
+              </button>
+            </div>
           </div>
         </form>
       </div>

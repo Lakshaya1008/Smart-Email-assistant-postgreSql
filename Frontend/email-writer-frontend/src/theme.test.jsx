@@ -18,22 +18,24 @@ const open = () => render(
 
 const theme = () => document.documentElement.getAttribute('data-theme');
 
-test('a light choice made before sign-in is kept after a reload', () => {
+const click = (name) => fireEvent.click(screen.getByRole('button', { name }));
+
+test('a dark choice made before sign-in is kept after a reload', () => {
   open();
-  fireEvent.click(screen.getByRole('button', { name: 'Light Mode' }));
-  expect(theme()).toBe('light');
+  click('Dark Mode');
+  expect(theme()).toBe('dark');
 
   cleanup();
   document.documentElement.removeAttribute('data-theme');
   open();
 
-  expect(theme()).toBe('light');
-  expect(screen.getByRole('button', { name: 'Dark Mode' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Light Mode' })).toBeTruthy();
+  expect(localStorage.getItem('answermark_theme')).toBe('dark');
 });
 
 test('the choice is still there in the menu after sign-in', () => {
   open();
-  fireEvent.click(screen.getByRole('button', { name: 'Light Mode' }));
+  click('Dark Mode');
   cleanup();
 
   const payload = btoa(JSON.stringify({ sub: 'sam', exp: Math.floor(Date.now() / 1000) + 3600 }));
@@ -41,6 +43,16 @@ test('the choice is still there in the menu after sign-in', () => {
   open();
   fireEvent.click(screen.getByRole('button', { name: /sam/ }));
 
-  expect(theme()).toBe('light');
-  expect(screen.getByRole('button', { name: 'Dark Mode' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Light Mode' })).toBeTruthy();
+});
+
+test('both switches agree while the free trial is kept out of sight', () => {
+  window.history.replaceState(null, '', '/try');
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+  click('Dark Mode'); // on the sign-in screen; the trial's switch is still mounted
+
+  expect(theme()).toBe('dark');
+  expect(screen.getAllByRole('button', { name: 'Light Mode', hidden: true })).toHaveLength(2);
+  window.history.replaceState(null, '', '/');
 });
