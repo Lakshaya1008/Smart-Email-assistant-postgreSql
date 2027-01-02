@@ -1,23 +1,21 @@
 import { apiService } from './api';
 import { API_ENDPOINTS } from '../utils/constants';
-import { setStoredToken } from '../utils/storage';
+import { setSigningOut } from '../utils/storage';
+import { endSignIn, oneAtATime, startSession } from './session';
+
+// Signs in or up. The server answers with an access token and sets the refresh cookie.
+const signIn = (endpoint, details) => oneAtATime(async () => {
+  const response = await apiService.post(endpoint, details, { includeAuth: false, credentials: 'include' });
+  startSession(response.id, response.token);
+  setSigningOut(false); // the new cookie replaced any that was still to be ended
+  return response;
+});
 
 class AuthService {
   // User login
   async login(credentials) {
     try {
-      const response = await apiService.post(
-        API_ENDPOINTS.AUTH.LOGIN, 
-        credentials,
-        { includeAuth: false }
-      );
-      
-      // Store token
-      if (response.token) {
-        setStoredToken(response.token);
-      }
-      
-      return response;
+      return await signIn(API_ENDPOINTS.AUTH.LOGIN, credentials);
     } catch (error) {
       throw new Error(error.data?.reason || error.message || 'Login failed');
     }
@@ -26,18 +24,7 @@ class AuthService {
   // User registration
   async register(userData) {
     try {
-      const response = await apiService.post(
-        API_ENDPOINTS.AUTH.REGISTER, 
-        userData,
-        { includeAuth: false }
-      );
-      
-      // Store token
-      if (response.token) {
-        setStoredToken(response.token);
-      }
-      
-      return response;
+      return await signIn(API_ENDPOINTS.AUTH.REGISTER, userData);
     } catch (error) {
       throw new Error(error.data?.fieldErrors?.[0]?.message || error.data?.reason || error.message || 'Registration failed');
     }
@@ -65,12 +52,8 @@ class AuthService {
   }
 
   // End the sign-in on the server too. Signing out here must work even if this fails.
-  async logout() {
-    try {
-      await apiService.post(API_ENDPOINTS.AUTH.LOGOUT);
-    } catch (error) {
-      console.error('Server sign-out failed:', error.message);
-    }
+  logout() {
+    return endSignIn();
   }
 
   // Test authentication

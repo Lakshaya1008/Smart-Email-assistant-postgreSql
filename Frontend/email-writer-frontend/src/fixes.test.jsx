@@ -5,7 +5,6 @@ import { render, screen, fireEvent, act, waitFor, cleanup } from '@testing-libra
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
-import { apiService } from './services/api';
 import { dropDraft } from './utils/draft';
 import { rateLimiter } from './utils/rateLimiter';
 import { STORAGE_KEYS } from './utils/constants';
@@ -21,10 +20,9 @@ const found = {
   ]
 };
 
-const token = (extra = '') => {
-  const payload = btoa(JSON.stringify({ sub: 'sam', exp: Math.floor(Date.now() / 1000) + 3600 }));
-  return `header.${payload}.signature${extra}`;
-};
+const week = () => Date.now() + 7 * 24 * 60 * 60 * 1000;
+const session = (id, username, firstName) =>
+  ({ token: `token-of-${username}`, id, username, firstName, refreshExpiresAt: week() });
 
 let server; // path ending -> [status, body]
 const answer = (status, body) => new Response(JSON.stringify(body),
@@ -36,7 +34,8 @@ beforeEach(() => {
   rateLimiter.tokenUsage = [];
   server = {
     '/email/asks': [200, found],
-    '/auth/login': [200, { token: token(), username: 'sam', firstName: 'Sam' }],
+    '/auth/login': [200, session(1, 'sam', 'Sam')],
+    '/auth/refresh': [200, session(1, 'sam', 'Sam')],
     '/auth/logout': [200, {}]
   };
   vi.stubGlobal('fetch', vi.fn(async (url) => {
@@ -62,8 +61,8 @@ const reply = () => screen.getByLabelText('Your reply');
 const status = () => document.querySelector('.reply-status').textContent;
 
 const open = async (path = '/home') => {
-  localStorage.setItem(STORAGE_KEYS.TOKEN, token());
-  localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify({ username: 'sam', firstName: 'Sam', token: token() }));
+  localStorage.setItem(STORAGE_KEYS.USER,
+    JSON.stringify({ id: 1, username: 'sam', firstName: 'Sam', refreshExpiresAt: week() }));
   window.history.replaceState(null, '', path);
   render(<NotificationProvider><AuthProvider><App /></AuthProvider></NotificationProvider>);
   await act(async () => {});
@@ -170,18 +169,19 @@ test('the glow follows the text box and brings the new words into view', async (
 /* ── Sign-ins that end ── */
 
 test('a refused sign-in says so, keeps the typed email and leaves nothing of the sign-in stored', async () => {
-  server['/email/asks'] = [401, {}];
   await open();
+  server['/email/asks'] = [401, {}];
+  server['/auth/refresh'] = [401, {}];
   await readEmail();
 
   await waitFor(() => expect(screen.getByText('Your sign-in ended. Sign in again to carry on.')).toBeTruthy());
-  expect(localStorage.getItem(STORAGE_KEYS.TOKEN)).toBeNull();
   expect(localStorage.getItem(STORAGE_KEYS.USER)).toBeNull();
 
   await signIn();
 
   await waitFor(() => expect(content().value).toBe(EMAIL));
   expect(localStorage.getItem(STORAGE_KEYS.USER)).not.toContain('token');
+  server['/auth/refresh'] = [200, session(1, 'sam', 'Sam')];
 });
 
 test('signing out on purpose does not keep the typed email', async () => {
@@ -197,33 +197,15 @@ test('signing out on purpose does not keep the typed email', async () => {
 });
 
 test('someone else signing in does not see what was typed', async () => {
-  server['/email/asks'] = [401, {}];
   await open();
+  server['/email/asks'] = [401, {}];
+  server['/auth/refresh'] = [401, {}];
   await readEmail();
-  server['/auth/login'] = [200, { token: token(), username: 'priya' }];
+  server['/auth/login'] = [200, session(2, 'priya')];
 
   await signIn();
 
   await waitFor(() => expect(content().value).toBe(''));
-});
-
-test('a token saved inside the stored user by an earlier version is taken out', async () => {
-  await open();
-
-  expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.USER))).toEqual({ username: 'sam', firstName: 'Sam' });
-});
-
-test('a late refusal of an older sign-in does not end a newer one', async () => {
-  localStorage.setItem(STORAGE_KEYS.TOKEN, token());
-  let refuse;
-  fetch.mockImplementationOnce(() => new Promise((resolve) => { refuse = resolve; }));
-  const late = apiService.post('/api/v1/auth/logout');
-  localStorage.setItem(STORAGE_KEYS.TOKEN, token('-newer'));
-
-  refuse(answer(401, {}));
-
-  await expect(late).rejects.toThrow('Authentication failed');
-  expect(localStorage.getItem(STORAGE_KEYS.TOKEN)).toBe(token('-newer'));
 });
 
 /* ── Sign-in and sign-up forms ── */

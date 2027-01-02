@@ -1,28 +1,30 @@
 import { STORAGE_KEYS } from './constants';
 
-// Token Storage
-export const getStoredToken = () => {
-  try {
-    return localStorage.getItem(STORAGE_KEYS.TOKEN);
-  } catch (error) {
-    console.error('Error reading token from localStorage:', error);
-    return null;
-  }
-};
-
-export const setStoredToken = (token) => {
-  try {
-    localStorage.setItem(STORAGE_KEYS.TOKEN, token);
-  } catch (error) {
-    console.error('Error storing token in localStorage:', error);
-  }
-};
-
+// Earlier versions kept the sign-in token here. It is only ever removed now.
 export const removeStoredToken = () => {
   try {
     localStorage.removeItem(STORAGE_KEYS.TOKEN);
   } catch (error) {
     console.error('Error removing token from localStorage:', error);
+  }
+};
+
+// A sign-out that the server has not heard yet
+export const isSigningOut = () => {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.SIGNING_OUT) !== null;
+  } catch (error) {
+    console.error('Error reading from localStorage:', error);
+    return false;
+  }
+};
+
+export const setSigningOut = (signingOut) => {
+  try {
+    if (signingOut) localStorage.setItem(STORAGE_KEYS.SIGNING_OUT, '1');
+    else localStorage.removeItem(STORAGE_KEYS.SIGNING_OUT);
+  } catch (error) {
+    console.error('Error storing in localStorage:', error);
   }
 };
 

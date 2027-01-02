@@ -1,5 +1,5 @@
 import React from 'react';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
@@ -8,6 +8,7 @@ import { STORAGE_KEYS } from './utils/constants';
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   localStorage.clear();
   document.documentElement.removeAttribute('data-theme');
 });
@@ -38,8 +39,10 @@ test('the choice is still there in the menu after sign-in', () => {
   click('Dark Mode');
   cleanup();
 
-  const payload = btoa(JSON.stringify({ sub: 'sam', exp: Math.floor(Date.now() / 1000) + 3600 }));
-  localStorage.setItem(STORAGE_KEYS.TOKEN, `header.${payload}.signature`);
+  const signedIn = { id: 1, username: 'sam', refreshExpiresAt: Date.now() + 60_000 };
+  localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(signedIn));
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ token: 'access', ...signedIn }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } })));
   open();
   fireEvent.click(screen.getByRole('button', { name: /sam/ }));
 
